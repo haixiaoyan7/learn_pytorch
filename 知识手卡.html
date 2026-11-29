@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>知识手卡 · PyTorch</title>
+<style>
+  :root{
+    --torch:#ee4c2c;
+    --ember:#ff6a3d;
+    --coal:#120807;
+    --ink:#24150f;
+    --muted:#9a7468;
+    --paper:#fff4ec;
+    --sheet:#fffaf6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    color:#f7ebe6;
+    background:
+      radial-gradient(70% 50% at 50% -10%,rgba(238,76,44,.45),transparent 58%),
+      repeating-linear-gradient(118deg,transparent 0 22px,rgba(238,76,44,.04) 22px 23px),
+      linear-gradient(165deg,#0c0605,#1a0b09 42%,#0e0706);
+    display:flex;flex-direction:column;align-items:center;
+    padding:28px 16px 64px;
+  }
+
+  .app-bar{
+    width:100%;max-width:920px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    margin-bottom:26px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:14px;
+    background:#fff;
+    display:grid;place-items:center;
+    box-shadow:0 10px 28px -10px rgba(238,76,44,.45);
+  }
+  .torch-icon{display:block;object-fit:contain;}
+  .brand-mark .torch-icon{width:26px;height:26px;}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.3px;}
+  .brand p{margin:3px 0 0;font-size:11px;letter-spacing:.28em;color:#e8a898;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;}
+  button{
+    font-family:inherit;cursor:pointer;border:0;border-radius:12px;
+    padding:10px 15px;font-size:14px;font-weight:650;
+    color:#f7ebe6;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,214,196,.14);
+    display:inline-flex;align-items:center;gap:6px;
+    transition:transform .15s, background .15s;
+  }
+  button:hover{background:rgba(255,255,255,.13);transform:translateY(-1px);}
+  button.primary{
+    background:linear-gradient(135deg,#ff7a4d,var(--torch));
+    border:0;box-shadow:0 10px 22px -8px rgba(238,76,44,.7);
+  }
+  button.ghost{background:transparent;}
+  button.danger{background:rgba(238,76,44,.12);border-color:rgba(238,76,44,.3);color:#ffb4a6;}
+  button.round{width:46px;height:46px;padding:0;border-radius:50%;justify-content:center;font-size:20px;}
+
+  .stage{width:100%;max-width:920px;display:flex;flex-direction:column;align-items:center;gap:20px;}
+  .card-wrap{width:min(430px,94vw);}
+
+  /* ===== CARD ===== */
+  .card{
+    position:relative;
+    width:100%;
+    aspect-ratio:3/4.25;
+    border-radius:16px;
+    overflow:hidden;
+    display:flex;flex-direction:column;
+    background:var(--sheet);
+    box-shadow:
+      0 0 0 1px rgba(255,180,150,.18),
+      0 40px 80px -28px rgba(80,10,6,.75);
+  }
+
+  .hero{
+    position:relative;
+    flex:0 0 34%;
+    min-height:0;
+    color:#fff;
+    isolation:isolate;
+    background:
+      radial-gradient(120% 90% at 110% 10%,rgba(238,76,44,.55),transparent 55%),
+      linear-gradient(165deg,#2a0d0a 0%,#140706 58%,#1c0908 100%);
+    padding:18px 22px 20px 22px;
+    display:flex;flex-direction:column;
+    border-bottom:3px solid var(--torch);
+    overflow:hidden;
+  }
+
+  .hero-art,.hero-art *{position:absolute;pointer-events:none;}
+  .hero-grid{
+    inset:0;opacity:.35;
+    background-image:
+      linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+    background-size:28px 28px;
+    mask-image:radial-gradient(80% 80% at 70% 40%,#000 20%,transparent 75%);
+  }
+  .hero-flame{
+    right:12px;top:40px;width:150px;height:150px;opacity:.58;
+    border-radius:18px;
+    filter:drop-shadow(0 8px 20px rgba(0,0,0,.25));
+  }
+  .hero-graph{left:auto;right:22px;bottom:42px;width:100px;height:64px;opacity:.38;}
+  .ghost-no{
+    right:14px;bottom:32px;font-size:72px;font-weight:900;letter-spacing:-2px;
+    color:rgba(255,255,255,.08);line-height:1;font-variant-numeric:tabular-nums;
+  }
+
+  .hero-top{
+    position:relative;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .hero-brand{
+    display:flex;align-items:center;gap:8px;
+    font-size:10px;font-weight:800;letter-spacing:.28em;color:#ffd5c8;
+  }
+  .hero-brand .torch-icon{
+    width:18px;height:18px;padding:2px;border-radius:5px;background:#fff;
+  }
+  .topic{
+    position:relative;z-index:3;
+    font-size:10px;font-weight:800;letter-spacing:.16em;
+    padding:5px 10px;border-radius:999px;
+    background:#ee4c2c;
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:0 6px 16px -6px rgba(0,0,0,.5);
+  }
+
+  .question{
+    position:relative;z-index:2;
+    margin:18px 110px 0 0;
+    font-size:22px;line-height:1.35;font-weight:850;
+    letter-spacing:.01em;
+    text-wrap:balance;
+  }
+  .q-kicker{
+    position:relative;z-index:2;
+    margin-top:auto;
+    margin-bottom:10px;
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:10px;font-weight:800;letter-spacing:.22em;color:#ffb09a;
+  }
+  .q-kicker i{
+    width:18px;height:2px;background:var(--torch);display:block;border-radius:2px;
+  }
+
+  .sheet{
+    position:relative;z-index:2;
+    flex:1;min-height:0;
+    display:flex;flex-direction:column;
+    padding:6px 22px 12px;
+    background:
+      radial-gradient(80% 40% at 100% 100%,rgba(238,76,44,.07),transparent 50%),
+      var(--sheet);
+  }
+  .sheet-label{
+    display:flex;align-items:center;gap:10px;
+    font-size:11px;font-weight:800;letter-spacing:.28em;color:var(--torch);
+    margin:2px 0 6px;
+  }
+  .sheet-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#f3cfc2,transparent);}
+  .answer{
+    flex:1;min-height:0;overflow:hidden;
+    font-size:12.5px;line-height:1.52;color:#5c3f36;
+    padding-left:12px;
+    border-left:3px solid var(--torch);
+  }
+  .answer .kw{color:var(--torch);font-weight:800;}
+  .answer ul{margin:4px 0 0;padding:0;list-style:none;}
+  .answer li{position:relative;margin:2px 0;padding-left:14px;}
+  .answer li::before{
+    content:"";position:absolute;left:0;top:.7em;
+    width:5px;height:5px;border-radius:50%;background:var(--torch);
+  }
+
+  .card-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-top:8px;margin-top:4px;
+    border-top:1px dashed #efd4c8;
+    font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);
+  }
+  .foot-left{display:inline-flex;align-items:center;gap:6px;color:var(--torch);}
+  .foot-left .torch-icon{width:14px;height:14px;}
+
+  .nav{display:flex;align-items:center;gap:16px;}
+  .counter{min-width:72px;text-align:center;color:#f0c2b4;font-variant-numeric:tabular-nums;}
+  .hint{max-width:480px;text-align:center;font-size:12.5px;line-height:1.65;color:#e3b3a4;}
+
+  .overlay{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    padding:20px;background:rgba(12,5,4,.76);backdrop-filter:blur(8px);z-index:40;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    width:min(540px,100%);max-height:90vh;overflow:auto;
+    background:#23100c;border:1px solid rgba(255,180,150,.16);
+    border-radius:20px;padding:24px;
+  }
+  .modal h2{margin:0 0 16px;font-size:18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;margin-bottom:6px;font-size:12px;color:#e3b3a4;letter-spacing:.08em;}
+  .field input,.field textarea{
+    width:100%;border-radius:12px;border:1px solid rgba(255,180,150,.16);
+    background:#140907;color:#f7ebe6;padding:11px 13px;
+    font:inherit;line-height:1.6;resize:vertical;
+  }
+  .field textarea{min-height:150px;}
+  .field .tip{margin-top:6px;font-size:11px;color:#b0897c;}
+  .modal-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;}
+  .modal-actions .right{display:flex;gap:8px;margin-left:auto;}
+
+  @media (max-width:520px){
+    .question{font-size:19px;}
+    .answer{font-size:12px;}
+  }
+</style>
+</head>
+<body>
+  <div class="app-bar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <img class="torch-icon" src="assets/pytorch-logo.png" alt="" />
+      </div>
+      <div>
+        <h1>知识手卡</h1>
+        <p>PYTORCH</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="addBtn">＋ 新建</button>
+      <button type="button" id="editBtn">✎ 编辑</button>
+      <button type="button" id="dlBtn" class="primary">⬇ 下载卡片</button>
+      <button type="button" id="moreBtn" class="ghost">⋯</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card-wrap">
+      <article class="card" id="card">
+        <div class="hero">
+          <div class="hero-art hero-grid"></div>
+          <img class="hero-art hero-flame torch-icon" src="assets/pytorch-logo.png" alt="" aria-hidden="true" />
+          <svg class="hero-art hero-graph" viewBox="0 0 118 72" fill="none" aria-hidden="true">
+            <path d="M10 58 L32 22 L58 16 M32 22 L50 50 M58 16 L92 28 L108 18 M50 50 L92 28" stroke="#ee4c2c" stroke-width="1.7" opacity=".9"/>
+            <circle cx="10" cy="58" r="4.5" fill="#ff8a5c"/>
+            <circle cx="32" cy="22" r="5" fill="#ee4c2c"/>
+            <circle cx="58" cy="16" r="4.5" fill="#ffb088"/>
+            <circle cx="50" cy="50" r="4.5" fill="#ee4c2c"/>
+            <circle cx="92" cy="28" r="5.5" fill="#ee4c2c"/>
+            <circle cx="108" cy="18" r="4" fill="#ff8a5c"/>
+          </svg>
+          <div class="hero-art ghost-no" id="ghostNo">01</div>
+
+          <div class="hero-top">
+            <div class="hero-brand">
+              <img class="torch-icon" src="assets/pytorch-logo.png" alt="" />
+              PYTORCH · CARD
+            </div>
+            <span class="topic" id="topicTag">TOPIC</span>
+          </div>
+          <p class="question" id="questionText">问题</p>
+          <div class="q-kicker"><i></i> QUESTION</div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-label">可复述要点</div>
+          <div class="answer" id="answerText"></div>
+          <div class="card-foot">
+            <span class="foot-left">
+              <img class="torch-icon" src="assets/pytorch-logo.png" alt="" />
+              <span id="footerLeft">torch</span>
+            </span>
+            <span id="footerRight">01 / 10</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" title="上一张">‹</button>
+      <div class="counter" id="counter">1 / 1</div>
+      <button type="button" class="round" id="nextBtn" title="下一张">›</button>
+    </div>
+    <p class="hint">单面手卡：上半是问题，下半是可复述文字。← → 切换，可下载成 PNG。</p>
+  </div>
+
+  <div class="overlay" id="editOverlay">
+    <div class="modal">
+      <h2 id="modalTitle">编辑手卡</h2>
+      <div class="field">
+        <label>主题标签</label>
+        <input id="inTopic" placeholder="如：Autograd / CNN / Attention" />
+      </div>
+      <div class="field">
+        <label>问题（上半张）</label>
+        <textarea id="inQuestion" style="min-height:70px" placeholder="如：为何 Self-Attention 要除以 √d_k？"></textarea>
+      </div>
+      <div class="field">
+        <label>可复述答案（下半张）</label>
+        <textarea id="inAnswer" placeholder="用【】包住关键词会高亮；每行以 - 开头会变成要点列表。"></textarea>
+        <div class="tip">【关键词】高亮 · 行首 - 生成列表 · 换行即分段</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="danger" id="deleteBtn">删除此卡</button>
+        <div class="right">
+          <button type="button" id="cancelBtn" class="ghost">取消</button>
+          <button type="button" id="saveBtn" class="primary">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="moreOverlay">
+    <div class="modal">
+      <h2>更多</h2>
+      <div class="modal-actions" style="flex-direction:column;align-items:stretch;">
+        <button type="button" id="dlAllBtn">⬇ 批量下载全部卡片</button>
+        <button type="button" id="exportBtn">⧉ 导出卡组 JSON</button>
+        <button type="button" id="importBtn">⤵ 导入卡组 JSON</button>
+        <button type="button" id="resetBtn" class="danger">↺ 恢复内置示例</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+        <button type="button" id="closeMoreBtn" class="ghost">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_DECK = [
+  { topic:"PyTorch", q:"简述 PyTorch 的核心特性，以及相较于 TensorFlow 的核心优势",
+    a:"核心特性：\n- 【动态计算图】define-by-run：前向当场建图，if/for/变长输入可直接写\n- 【Pythonic + Autograd】张量像 NumPy，requires_grad 后 backward 自动反传\n- 【好调试】eager 下可 print、断点，报错落在 Python 行上\n- 【nn.Module】参数自动注册；生态以研究/论文实现为主\n相较于 TensorFlow：\n- TF 早期是【先构图再跑】的静态图，控制流与调试更重\n- PyTorch 默认【eager、图跟着代码走】，改模型更快\n- TF 2 也补了 eager，但论文与 Hugging Face 仍大量站 PyTorch\n一句话：用写 Python 的方式做深度学习。" },
+  { topic:"Autograd", q:"为何训练循环必须 zero_grad？",
+    a:"PyTorch 的梯度是【累加】的——每次 backward 都对 .grad 做 +=。\n不清零就会把上一步梯度和这一步叠加，更新方向出错。\n标准顺序：\n- optimizer.zero_grad()\n- loss.backward()\n- optimizer.step()\n累加特性也能故意用于【梯度累积】，用小显存模拟大 batch。" },
+  { topic:"Autograd", q:"什么是叶子节点？",
+    a:"叶子节点是计算图的【起点】：由用户直接创建、requires_grad=True 且不是运算结果的张量（is_leaf=True），比如模型参数。\nbackward 后梯度只默认累积到叶子的 .grad；\n中间张量的 grad 默认【不保留】，需要就调用 retain_grad()。" },
+  { topic:"Autograd", q:"detach 之后还能反向传播吗？",
+    a:"不能回传到原图。detach() 返回一个与原张量【共享数据】但从计算图【断开】的新张量（requires_grad=False）。\n对它的运算不会把梯度传回原图，梯度到此为止。\n常用于：冻结子图、记录中间量、构造不参与求导的 target。\n（no_grad / inference_mode 则是上下文级别的关梯度）" },
+  { topic:"Tensor", q:"view 与 reshape 何时不能互换？",
+    a:"view 要求内存【连续】(contiguous)，只改元数据、【零拷贝】；经 permute/transpose 变不连续后调用 view 会报错。\nreshape 更宽松：能 view 就 view，不能就自动复制成连续再变形。\n所以：\n- 要零拷贝且确定连续 → 用【view】\n- 图省事或不确定 → 用【reshape】（代价：可能隐式拷贝）" },
+  { topic:"Tensor", q:"口述广播（broadcast）对齐规则",
+    a:"从【最右维】开始逐维比较：\n- 两维相等，或\n- 其中一维为 1，或\n- 某张量该维缺失\n即可广播——size 为 1 的维被【拉伸】复制到对方大小。\n任一维两边都不为 1 且不相等 → 失败。\n结果每一维取两者的【最大值】。" },
+  { topic:"nn", q:"Softmax 在哪一维？数值稳定怎么做？",
+    a:"在【类别/特征】维（分类 logits 通常是最后一维 dim=-1），使同一样本各类概率和为 1。\n数值稳定：先减去该维【最大值】再取 exp，即 exp(x - max)，防止大数溢出；\nsoftmax 对平移不变，结果不变。\n实践中直接用【log_softmax + NLL】或 CrossEntropyLoss。" },
+  { topic:"CNN", q:"BN 在 train 和 eval 差在哪？",
+    a:"train：用【当前 batch】的均值/方差归一化，并用动量更新 running_mean / running_var。\neval：用累积的【running 统计量】，不再依赖 batch。\n所以推理必须 model.eval()，否则小 batch 统计不稳、结果抖动。\nγ、β 两个可学习参数在两个阶段都生效。" },
+  { topic:"RNN", q:"LSTM 的门在防什么？",
+    a:"普通 RNN 反复连乘 → 梯度【消失/爆炸】，记不住长依赖。\nLSTM 引入细胞状态 C 作为「传送带」：\n- 遗忘门：丢弃多少旧信息\n- 输入门：写入多少新信息\n- 输出门：暴露多少给隐状态\n门控让梯度沿 C 近似【恒等】流动，缓解长程梯度消失。" },
+  { topic:"Attention", q:"Self-Attention 为何除以 √d_k？",
+    a:"Q·Kᵀ 的每个点积是 d_k 个乘积之和，方差随 d_k 【线性增大】。\n点积过大会把 softmax 推入【饱和区】，梯度接近 0，训练困难。\n除以 √d_k 把点积方差拉回约 1，让 softmax 分布平缓、梯度健康。\n这正是 “scaled” dot-product attention 的由来。" },
+  { topic:"性能", q:"降显存有哪些手段？",
+    a:"常用 5 招：\n- 减小 batch size / 用【梯度累积】\n- 开【混合精度】AMP（autocast + GradScaler）\n- 【梯度检查点】gradient checkpointing 用算力换显存\n- 及时 del 中间量、推理用 no_grad/inference_mode\n- 换更省的优化器 / 减小模型或输入分辨率" },
+];
+
+const LS_DECK="kc_deck_v4";
+let deck = load(LS_DECK) || structuredClone(DEFAULT_DECK);
+let idx = 0;
+const $ = s => document.querySelector(s);
+function load(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function save(){localStorage.setItem(LS_DECK,JSON.stringify(deck));}
+function pad2(n){return String(n).padStart(2,"0");}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function renderAnswer(text){
+  const lines=text.split(/\n/);
+  let html="", inList=false;
+  const fmt=s=>esc(s).replace(/【([^】]+)】/g,'<span class="kw">$1</span>');
+  for(const raw of lines){
+    const line=raw.replace(/\s+$/,"");
+    if(/^\s*-\s+/.test(line)){
+      if(!inList){html+="<ul>";inList=true;}
+      html+="<li>"+fmt(line.replace(/^\s*-\s+/,""))+"</li>";
+    }else{
+      if(inList){html+="</ul>";inList=false;}
+      html += line.trim()==="" ? "<div style='height:4px'></div>" : "<div>"+fmt(line)+"</div>";
+    }
+  }
+  if(inList) html+="</ul>";
+  return html;
+}
+function render(){
+  if(!deck.length) deck=[{topic:"空",q:"点右上角新建第一张手卡",a:"在这里写下可【复述】的要点。"}];
+  idx=Math.max(0,Math.min(idx,deck.length-1));
+  const c=deck[idx];
+  const n=pad2(idx+1);
+  $("#topicTag").textContent=c.topic||"TOPIC";
+  $("#questionText").textContent=c.q||"";
+  $("#answerText").innerHTML=renderAnswer(c.a||"");
+  $("#ghostNo").textContent=n;
+  $("#counter").textContent=(idx+1)+" / "+deck.length;
+  $("#footerLeft").textContent=(c.topic||"torch")+" · pytorch";
+  $("#footerRight").textContent=n+" / "+pad2(deck.length);
+  fitAnswer();
+}
+function fitAnswer(){
+  const el=$("#answerText");
+  if(!el) return;
+  el.style.fontSize="";
+  let size=parseFloat(getComputedStyle(el).fontSize)||12.5;
+  for(let i=0;i<10 && el.scrollHeight>el.clientHeight+1 && size>10;i++){
+    size-=0.4;
+    el.style.fontSize=size+"px";
+  }
+}
+function go(d){idx=(idx+d+deck.length)%deck.length;render();}
+$("#prevBtn").onclick=()=>go(-1);
+$("#nextBtn").onclick=()=>go(1);
+document.addEventListener("keydown",e=>{
+  if($("#editOverlay").classList.contains("show")||$("#moreOverlay").classList.contains("show")) return;
+  if(e.key==="ArrowLeft") go(-1);
+  if(e.key==="ArrowRight") go(1);
+});
+
+let editingNew=false;
+function openEdit(isNew){
+  editingNew=isNew;
+  $("#modalTitle").textContent=isNew?"新建手卡":"编辑手卡";
+  const c=isNew?{topic:"",q:"",a:""}:deck[idx];
+  $("#inTopic").value=c.topic||"";
+  $("#inQuestion").value=c.q||"";
+  $("#inAnswer").value=c.a||"";
+  $("#deleteBtn").style.display=isNew?"none":"inline-flex";
+  $("#editOverlay").classList.add("show");
+  $("#inQuestion").focus();
+}
+$("#addBtn").onclick=()=>openEdit(true);
+$("#editBtn").onclick=()=>openEdit(false);
+$("#cancelBtn").onclick=()=>$("#editOverlay").classList.remove("show");
+$("#saveBtn").onclick=()=>{
+  const c={topic:$("#inTopic").value.trim(),q:$("#inQuestion").value.trim(),a:$("#inAnswer").value};
+  if(!c.q){alert("请填写问题");return;}
+  if(editingNew){deck.push(c);idx=deck.length-1;} else deck[idx]=c;
+  save();render();$("#editOverlay").classList.remove("show");
+};
+$("#deleteBtn").onclick=()=>{
+  if(!confirm("确定删除这张手卡？")) return;
+  deck.splice(idx,1); if(idx>=deck.length) idx=Math.max(0,deck.length-1);
+  save();render();$("#editOverlay").classList.remove("show");
+};
+$("#moreBtn").onclick=()=>$("#moreOverlay").classList.add("show");
+$("#closeMoreBtn").onclick=()=>$("#moreOverlay").classList.remove("show");
+$("#resetBtn").onclick=()=>{
+  if(!confirm("恢复为内置示例卡组？当前编辑将丢失。")) return;
+  deck=structuredClone(DEFAULT_DECK); idx=0; save(); render();
+  $("#moreOverlay").classList.remove("show");
+};
+$("#exportBtn").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(deck,null,2)],{type:"application/json"}));
+  a.download="知识手卡-卡组.json"; a.click();
+};
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!Array.isArray(d)||!d.length) throw new Error("格式不正确");
+      deck=d; idx=0; save(); render();
+      alert("导入成功，共 "+d.length+" 张");
+      $("#moreOverlay").classList.remove("show");
+    }catch(err){alert("解析失败："+err.message);}
+  };
+  r.readAsText(f);
+};
+
+/* ===== PNG export ===== */
+const W=1080, H=1520, TORCH="#ee4c2c", EMBER="#ff6a3d";
+const LOGO_SRC="assets/pytorch-logo.png";
+let logoImg=null;
+function loadLogo(){
+  if(logoImg && logoImg.complete) return Promise.resolve(logoImg);
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{logoImg=img;resolve(img);};
+    img.onerror=()=>reject(new Error("无法加载 PyTorch logo"));
+    img.src=LOGO_SRC;
+  });
+}
+function drawLogo(ctx,img,x,y,w,h,blend){
+  ctx.save();
+  if(blend) ctx.globalCompositeOperation=blend;
+  ctx.drawImage(img,x,y,w,h);
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function tokenize(text){
+  return text.match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[A-Za-z0-9_.'’()@\/√²·θ∂∇]+|\s+|[^\sA-Za-z0-9\u4e00-\u9fff]/g)||[];
+}
+function wrapTokens(ctx,text,maxW){
+  const lines=[]; let line="";
+  for(const tk of tokenize(text)){
+    if(tk==="\n"){lines.push(line);line="";continue;}
+    if(ctx.measureText(line+tk).width>maxW && line){
+      lines.push(line.replace(/\s+$/,""));
+      line=/^\s+$/.test(tk)?"":tk;
+    }else line+=tk;
+  }
+  if(line) lines.push(line.replace(/\s+$/,""));
+  return lines;
+}
+function wrapRich(ctx,text,maxW){
+  const parts=[]; const re=/【([^】]+)】/g; let last=0,m;
+  while((m=re.exec(text))){
+    if(m.index>last) parts.push({t:text.slice(last,m.index),kw:false});
+    parts.push({t:m[1],kw:true}); last=re.lastIndex;
+  }
+  if(last<text.length) parts.push({t:text.slice(last),kw:false});
+  const toks=[];
+  for(const p of parts){
+    for(const tk of tokenize(p.t)) toks.push({t:tk,kw:p.kw});
+  }
+  const lines=[]; let line=[], w=0;
+  for(const tk of toks){
+    const tw=ctx.measureText(tk.t).width;
+    if(w+tw>maxW && line.length){lines.push(line);line=[];w=0; if(/^\s+$/.test(tk.t)) continue;}
+    line.push(tk); w+=tw;
+  }
+  if(line.length) lines.push(line);
+  return lines;
+}
+function drawCard(ctx,c,dpr,i,total,logo){
+  ctx.save(); ctx.scale(dpr,dpr);
+  roundRect(ctx,0,0,W,H,32); ctx.clip();
+
+  const heroH=580;
+  const g=ctx.createLinearGradient(0,0,W,heroH);
+  g.addColorStop(0,"#2a0d0a"); g.addColorStop(.55,"#140706"); g.addColorStop(1,"#1c0908");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,heroH);
+  const glow=ctx.createRadialGradient(W*0.92,80,20,W*0.85,120,420);
+  glow.addColorStop(0,"rgba(238,76,44,.55)"); glow.addColorStop(1,"transparent");
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,heroH);
+
+  ctx.save();
+  ctx.beginPath();
+  for(let x=40;x<W;x+=28){ctx.moveTo(x,40);ctx.lineTo(x,heroH-40);}
+  for(let y=40;y<heroH;y+=28){ctx.moveTo(40,y);ctx.lineTo(W-40,y);}
+  ctx.strokeStyle="rgba(255,255,255,.06)"; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha=.58;
+  drawLogo(ctx,logo,W-230,48,170,170);
+  ctx.restore();
+
+  ctx.strokeStyle="rgba(238,76,44,.7)"; ctx.lineWidth=2.2;
+  const nodes=[[70,heroH-90],[130,heroH-170],[210,heroH-185],[190,heroH-110],[310,heroH-155],[360,heroH-175]];
+  [[0,1],[1,2],[1,3],[2,4],[3,4],[4,5]].forEach(([a,b])=>{
+    ctx.beginPath(); ctx.moveTo(nodes[a][0],nodes[a][1]); ctx.lineTo(nodes[b][0],nodes[b][1]); ctx.stroke();
+  });
+  nodes.forEach(([x,y],k)=>{
+    ctx.beginPath(); ctx.arc(x,y,8,0,7);
+    ctx.fillStyle=k%2?EMBER:TORCH; ctx.fill();
+  });
+
+  ctx.fillStyle="rgba(255,255,255,.07)";
+  ctx.font="900 150px 'PingFang SC',sans-serif";
+  ctx.textAlign="right";
+  ctx.fillText(pad2(i+1), W-48, heroH-36);
+  ctx.textAlign="left";
+
+  roundRect(ctx,72,48,30,30,7);
+  ctx.fillStyle="#fff"; ctx.fill();
+  drawLogo(ctx,logo,76,52,22,22);
+  ctx.fillStyle="#ffd5c8";
+  ctx.font="800 22px 'PingFang SC',sans-serif";
+  ctx.fillText("PYTORCH  ·  CARD", 112, 78);
+  const topic=(c.topic||"TOPIC").toUpperCase();
+  ctx.font="800 22px 'PingFang SC',sans-serif";
+  const tw=ctx.measureText(topic).width+40;
+  roundRect(ctx,W-72-tw,52,tw,46,23);
+  ctx.fillStyle="rgba(238,76,44,.32)"; ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.fillText(topic, W-72-tw+20, 82);
+
+  ctx.fillStyle="#fff";
+  ctx.font="800 44px 'PingFang SC','Microsoft YaHei',sans-serif";
+  const qLines=wrapTokens(ctx,c.q||"", W-160);
+  let qy=170;
+  qLines.slice(0,4).forEach(l=>{ctx.fillText(l,72,qy); qy+=58;});
+  ctx.fillStyle="#ffb09a";
+  ctx.font="800 20px 'PingFang SC',sans-serif";
+  ctx.fillText("QUESTION", 72, qy+18);
+
+  ctx.fillStyle="#fffaf6";
+  ctx.fillRect(0,heroH,W,H-heroH);
+  ctx.fillStyle=TORCH;
+  ctx.fillRect(0,heroH-3,W,6);
+
+  ctx.fillStyle=TORCH;
+  ctx.font="800 24px 'PingFang SC',sans-serif";
+  ctx.fillText("可复述要点", 72, heroH+86);
+  ctx.strokeStyle="#f3cfc2"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(230,heroH+78); ctx.lineTo(W-72,heroH+78); ctx.stroke();
+
+  ctx.fillStyle=TORCH;
+  ctx.fillRect(72, heroH+110, 6, 720);
+
+  ctx.font="400 24px 'PingFang SC','Microsoft YaHei',sans-serif";
+  let y=heroH+140;
+  const amax=W-72-90;
+  const lh=38;
+  for(const raw of (c.a||"").split("\n")){
+    let line=raw.replace(/\s+$/,"");
+    if(!line.trim()){y+=14; continue;}
+    let indent=0, bullet=false;
+    if(/^\s*-\s+/.test(line)){
+      bullet=true; indent=32; line=line.replace(/^\s*-\s+/,"");
+      ctx.fillStyle=TORCH; ctx.beginPath(); ctx.arc(100,y-8,5,0,7); ctx.fill();
+    }
+    const wrapped=wrapRich(ctx,line,amax-indent);
+    wrapped.forEach(segLine=>{
+      let x=96+(bullet?indent:0);
+      segLine.forEach(seg=>{
+        ctx.fillStyle=seg.kw?TORCH:"#5c3f36";
+        ctx.font=(seg.kw?"800":"400")+" 24px 'PingFang SC','Microsoft YaHei',sans-serif";
+        ctx.fillText(seg.t,x,y); x+=ctx.measureText(seg.t).width;
+      });
+      y+=lh;
+    });
+  }
+
+  ctx.strokeStyle="#efd4c8"; ctx.setLineDash([8,8]); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(72,H-90); ctx.lineTo(W-72,H-90); ctx.stroke(); ctx.setLineDash([]);
+  drawLogo(ctx,logo,72,H-72,20,20);
+  ctx.fillStyle=TORCH; ctx.font="700 22px 'PingFang SC',sans-serif";
+  ctx.fillText((c.topic||"torch")+" · pytorch", 100, H-52);
+  ctx.textAlign="right"; ctx.fillStyle="#9a7468";
+  ctx.fillText(pad2(i+1)+" / "+pad2(total), W-72, H-52);
+  ctx.restore();
+}
+async function makeCanvas(c,i,total){
+  const logo=await loadLogo();
+  const dpr=2, cv=document.createElement("canvas");
+  cv.width=W*dpr; cv.height=H*dpr;
+  drawCard(cv.getContext("2d"),c,dpr,i,total,logo);
+  return cv;
+}
+async function downloadCard(c,name,i,total){
+  try{
+    const cv=await makeCanvas(c,i,total);
+    cv.toBlob(b=>{
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(b); a.download=name; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    },"image/png");
+  }catch(err){alert(err.message);}
+}
+$("#dlBtn").onclick=async()=>{
+  const c=deck[idx];
+  const safe=(c.topic||"card").replace(/[\/\\:*?"<>|]/g,"");
+  await downloadCard(c,`知识手卡-${safe}-${idx+1}.png`,idx,deck.length);
+};
+$("#dlAllBtn").onclick=async()=>{
+  if(!confirm(`将逐张下载全部 ${deck.length} 张卡片，是否继续？`)) return;
+  for(let i=0;i<deck.length;i++){
+    const c=deck[i]; const safe=(c.topic||"card").replace(/[\/\\:*?"<>|]/g,"");
+    await downloadCard(c,`知识手卡-${pad2(i+1)}-${safe}.png`,i,deck.length);
+    await new Promise(r=>setTimeout(r,400));
+  }
+};
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("show");}));
+render();
+</script>
+</body>
+</html>

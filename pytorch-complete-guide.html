@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从张量、自动求导到 Transformer、性能优化与部署的 PyTorch 系统学习文档">
+  <title>PyTorch 从入门到工程实践</title>
+  <style>
+    :root {
+      --red: #e53e30;
+      --red-dark: #b8271d;
+      --red-soft: #fff1ef;
+      --ink: #201b1a;
+      --muted: #6f6562;
+      --line: #eadedb;
+      --paper: #fff;
+      --wash: #faf7f6;
+      --code: #241d1c;
+      --ok: #247a52;
+      --warn: #b56b00;
+      --sidebar: 292px;
+      --shadow: 0 18px 55px rgba(83, 35, 28, .09);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 90% 2%, rgba(229,62,48,.09), transparent 24rem),
+        var(--wash);
+      font: 16px/1.75 Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    a { color: inherit; }
+    code, pre { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; }
+    code {
+      padding: .12em .38em;
+      color: var(--red-dark);
+      background: var(--red-soft);
+      border-radius: 5px;
+      font-size: .9em;
+    }
+    pre {
+      position: relative;
+      overflow: auto;
+      margin: 18px 0;
+      padding: 22px 24px;
+      border-radius: 14px;
+      color: #fff9f8;
+      background: var(--code);
+      font-size: 13px;
+      line-height: 1.7;
+      box-shadow: inset 4px 0 var(--red);
+    }
+    pre code { padding: 0; color: inherit; background: none; }
+    button { font: inherit; }
+    .progress {
+      position: fixed; z-index: 100; inset: 0 0 auto 0; height: 4px;
+      background: linear-gradient(90deg, var(--red) var(--read, 0%), transparent 0);
+    }
+    .layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; overflow: auto;
+      padding: 28px 22px; color: #fff; background: #201b1a;
+      border-right: 1px solid #3c302e;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; margin-bottom: 24px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      border-radius: 12px; color: #fff; background: var(--red);
+      font-weight: 900; transform: rotate(-5deg);
+    }
+    .brand b { display: block; font-size: 18px; }
+    .brand small { color: #bfb2af; }
+    .search {
+      width: 100%; margin-bottom: 18px; padding: 11px 13px;
+      border: 1px solid #4b3d3a; border-radius: 9px; outline: none;
+      color: #fff; background: #2b2422;
+    }
+    .search:focus { border-color: var(--red); }
+    nav { display: grid; gap: 2px; }
+    nav a {
+      padding: 8px 10px; border-radius: 8px; color: #d6cac7;
+      text-decoration: none; font-size: 13px;
+    }
+    nav a:hover, nav a.active { color: #fff; background: rgba(229,62,48,.19); }
+    nav a.active { box-shadow: inset 3px 0 var(--red); }
+    nav .phase {
+      margin: 16px 10px 5px; color: #887a77;
+      font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+    }
+    .side-note {
+      margin-top: 24px; padding: 13px; border: 1px solid #403432; border-radius: 10px;
+      color: #afa19e; font-size: 12px;
+    }
+    main { width: min(1120px, 100%); margin: 0 auto; padding: 38px 52px 90px; }
+    .hero {
+      position: relative; overflow: hidden; min-height: 480px; padding: 68px;
+      border-radius: 28px; color: #fff; background: #201b1a; box-shadow: var(--shadow);
+    }
+    .hero::after {
+      content: ""; position: absolute; width: 430px; height: 430px; right: -130px; top: -150px;
+      border: 76px solid var(--red); border-radius: 50%; opacity: .9;
+    }
+    .eyebrow { color: var(--red); font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .hero h1 {
+      position: relative; z-index: 1; max-width: 800px; margin: 12px 0 18px;
+      font-size: clamp(42px, 7vw, 82px); line-height: 1.08; letter-spacing: -.045em;
+    }
+    .hero h1 em { color: var(--red); font-style: normal; }
+    .hero p { position: relative; z-index: 1; max-width: 720px; color: #d6cac7; font-size: 18px; }
+    .hero-tags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+    .hero-tags span { padding: 7px 12px; border: 1px solid #574744; border-radius: 999px; font-size: 12px; }
+    .chapter {
+      margin-top: 34px; padding: 38px 42px; border: 1px solid var(--line);
+      border-radius: 22px; background: var(--paper); box-shadow: var(--shadow);
+    }
+    .chapter[hidden] { display: none; }
+    .chapter-head { display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start; }
+    .chapter-no {
+      display: grid; place-items: center; width: 58px; height: 58px;
+      border-radius: 18px; color: #fff; background: var(--red); font-weight: 900; font-size: 20px;
+    }
+    h2 { margin: 0; font-size: 32px; line-height: 1.2; letter-spacing: -.025em; }
+    h3 { margin: 32px 0 8px; font-size: 21px; }
+    h4 { margin: 0 0 6px; font-size: 16px; }
+    .summary { margin: 6px 0 0; color: var(--muted); }
+    .lead { font-size: 18px; color: #4e4441; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      padding: 18px; border: 1px solid var(--line); border-radius: 14px;
+      background: linear-gradient(145deg, #fff, #fffafa);
+    }
+    .card p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+    .card strong { color: var(--red-dark); }
+    .callout {
+      margin: 20px 0; padding: 17px 20px; border-left: 5px solid var(--red);
+      border-radius: 5px 12px 12px 5px; background: var(--red-soft);
+    }
+    .callout.warn { border-color: var(--warn); background: #fff8e8; }
+    .callout.ok { border-color: var(--ok); background: #eefaf4; }
+    .flow {
+      display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 20px 0;
+      padding: 18px; border-radius: 15px; background: #fbf7f6;
+    }
+    .node {
+      flex: 1 1 130px; min-width: 120px; padding: 13px; text-align: center;
+      border: 1px solid #ddcfcc; border-radius: 10px; background: #fff;
+    }
+    .node b { display: block; color: var(--red-dark); }
+    .arrow { display: grid; place-items: center; color: var(--red); font-size: 22px; font-weight: 900; }
+    .diagram { margin: 22px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+    .diagram svg { width: 100%; height: auto; }
+    .table-wrap { overflow-x: auto; margin: 18px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--red-dark); background: var(--red-soft); }
+    .checklist { list-style: none; padding: 0; }
+    .checklist li { position: relative; padding: 7px 0 7px 28px; }
+    .checklist li::before {
+      content: "✓"; position: absolute; left: 0; top: 8px;
+      display: grid; place-items: center; width: 18px; height: 18px;
+      border-radius: 50%; color: #fff; background: var(--red); font-size: 11px;
+    }
+    details { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    summary { cursor: pointer; padding: 13px 16px; color: var(--red-dark); font-weight: 800; }
+    details > div { padding: 0 16px 16px; }
+    .path {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 20px 0;
+    }
+    .path span {
+      padding: 11px 7px; border-radius: 8px; text-align: center;
+      color: #fff; background: linear-gradient(140deg, var(--red), var(--red-dark)); font-size: 12px;
+    }
+    .kbd { display: inline-block; padding: 1px 7px; border: 1px solid #cfc1be; border-bottom-width: 3px; border-radius: 5px; background: #fff; }
+    footer { margin-top: 38px; padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+    .top-btn {
+      position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 44px; height: 44px;
+      border: 0; border-radius: 50%; color: #fff; background: var(--red); cursor: pointer;
+      box-shadow: 0 10px 30px rgba(229,62,48,.28);
+    }
+    .menu-btn { display: none; }
+    @media (max-width: 900px) {
+      .layout { display: block; }
+      .sidebar { position: fixed; z-index: 90; width: min(320px, 86vw); transform: translateX(-105%); transition: .25s; }
+      .sidebar.open { transform: translateX(0); }
+      .menu-btn {
+        display: block; position: fixed; z-index: 95; left: 14px; bottom: 14px;
+        padding: 10px 14px; border: 0; border-radius: 999px; color: #fff; background: #201b1a;
+      }
+      main { padding: 22px 14px 70px; }
+      .hero { min-height: auto; padding: 55px 25px; border-radius: 20px; }
+      .chapter { padding: 27px 20px; border-radius: 17px; }
+      .chapter-head { grid-template-columns: 48px 1fr; }
+      .chapter-no { width: 45px; height: 45px; border-radius: 13px; }
+      h2 { font-size: 25px; }
+      .grid, .grid.three { grid-template-columns: 1fr; }
+      .path { grid-template-columns: repeat(2, 1fr); }
+      .arrow { transform: rotate(90deg); flex: 0 0 100%; height: 20px; }
+    }
+    @media print {
+      .sidebar, .progress, .top-btn, .menu-btn { display: none !important; }
+      .layout { display: block; }
+      main { max-width: none; padding: 0; }
+      .hero { color: #000; background: #fff; border: 2px solid var(--red); }
+      .hero p { color: #333; }
+      .chapter { break-inside: avoid; box-shadow: none; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <button class="menu-btn" type="button" aria-label="打开目录">☰ 目录</button>
+  <div class="layout">
+    <aside class="sidebar" aria-label="章节导航">
+      <div class="brand">
+        <span class="brand-mark">P</span>
+        <div><b>PyTorch Guide</b><small>由浅入深 · 工程导向</small></div>
+      </div>
+      <input class="search" id="search" type="search" placeholder="搜索章节或关键词..." aria-label="搜索文档">
+      <nav id="toc">
+        <div class="phase">基础</div>
+        <a href="#start">00 · 学习地图与环境</a>
+        <a href="#tensor">01 · Tensor 张量</a>
+        <a href="#autograd">02 · 自动求导</a>
+        <a href="#module">03 · nn.Module 与常用层</a>
+        <div class="phase">训练闭环</div>
+        <a href="#data">04 · 数据管道</a>
+        <a href="#train">05 · 损失、优化与训练循环</a>
+        <a href="#model-zoo">06 · CNN / RNN / Transformer</a>
+        <div class="phase">工程进阶</div>
+        <a href="#transfer">07 · 迁移学习与评估</a>
+        <a href="#performance">08 · GPU、AMP 与性能</a>
+        <a href="#distributed">09 · 分布式训练</a>
+        <a href="#debug">10 · 调试、复现与实验管理</a>
+        <a href="#deploy">11 · 推理、导出与部署</a>
+        <div class="phase">参考</div>
+        <a href="#advanced">12 · 高级主题与知识边界</a>
+        <a href="#project">13 · 项目模板</a>
+        <a href="#cheatsheet">14 · 速查与面试清单</a>
+      </nav>
+      <div class="side-note">快捷键：<span class="kbd">Ctrl</span> + <span class="kbd">F</span> 全文搜索；左侧搜索可按章节过滤。页面支持直接打印为 PDF。</div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div class="eyebrow">PyTorch · Complete Learning Guide</div>
+        <h1>从第一块张量<br>到<em>可交付模型</em></h1>
+        <p>一份按因果链组织的 PyTorch 系统文档：先理解数据与梯度，再写完整训练闭环，随后进入经典模型、性能工程、分布式与部署。每章包含心智模型、关键 API、代码骨架和易错点。</p>
+        <div class="hero-tags"><span>Tensor</span><span>Autograd</span><span>nn.Module</span><span>CNN / RNN / Transformer</span><span>AMP / DDP</span><span>Export</span></div>
+      </header>
+
+      <section class="chapter" id="start" data-keywords="安装 环境 cuda 学习路线">
+        <div class="chapter-head"><span class="chapter-no">00</span><div><h2>学习地图与环境</h2><p class="summary">先看清整条链：数据如何变成张量，损失如何变成梯度，梯度如何变成新参数。</p></div></div>
+        <div class="path"><span>Tensor</span><span>Autograd</span><span>Module</span><span>Train Loop</span><span>Model Family</span><span>Production</span></div>
+        <h3>核心心智模型</h3>
+        <div class="flow">
+          <div class="node"><b>数据</b>Dataset / DataLoader</div><span class="arrow">→</span>
+          <div class="node"><b>前向</b>model(x)</div><span class="arrow">→</span>
+          <div class="node"><b>损失</b>criterion(ŷ, y)</div><span class="arrow">→</span>
+          <div class="node"><b>反向</b>loss.backward()</div><span class="arrow">→</span>
+          <div class="node"><b>更新</b>optimizer.step()</div>
+        </div>
+        <h3>安装与自检</h3>
+        <pre><code>python -m pip install torch torchvision torchaudio
+
+import torch
+print(torch.__version__)
+print(torch.cuda.is_available())
+print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")</code></pre>
+        <div class="grid three">
+          <div class="card"><h4>先学形状</h4><p>多数 PyTorch bug 是 shape、dtype 或 device 错，而不是数学不会。</p></div>
+          <div class="card"><h4>再学梯度</h4><p>理解计算图后，detach、no_grad、in-place 才不再靠背。</p></div>
+          <div class="card"><h4>最后谈模型</h4><p>模型族只是不同的归纳偏置；训练闭环与工程纪律高度通用。</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="tensor" data-keywords="张量 shape dtype device view reshape 广播 索引 einsum">
+        <div class="chapter-head"><span class="chapter-no">01</span><div><h2>Tensor：PyTorch 的数据语言</h2><p class="summary">张量 = 带 dtype、device、shape 和 stride 的多维数组。</p></div></div>
+        <h3>创建、属性与设备</h3>
+        <pre><code>import torch
+x = torch.tensor([[1., 2.], [3., 4.]], dtype=torch.float32)
+z = torch.zeros(2, 3, device="cuda" if torch.cuda.is_available() else "cpu")
+r = torch.randn_like(z)
+
+print(x.shape, x.ndim, x.dtype, x.device)
+x = x.to(z.device)</code></pre>
+        <div class="grid">
+          <div class="card"><h4>shape</h4><p>每一维的长度。约定常见：图像 <code>(N,C,H,W)</code>，序列 <code>(N,T,D)</code>。</p></div>
+          <div class="card"><h4>dtype</h4><p>模型输入多为 float；分类标签给 CrossEntropy 时通常是 <code>long</code>。</p></div>
+          <div class="card"><h4>device</h4><p>参与同一运算的张量必须同设备。新建张量默认在 CPU。</p></div>
+          <div class="card"><h4>stride</h4><p>描述各维在底层存储中的步长；决定 view 是否可行。</p></div>
+        </div>
+        <h3>形状变换</h3>
+        <div class="table-wrap"><table><thead><tr><th>API</th><th>作用</th><th>关键区别</th></tr></thead><tbody>
+          <tr><td><code>view</code></td><td>共享存储地看成新 shape</td><td>要求内存布局兼容</td></tr>
+          <tr><td><code>reshape</code></td><td>尽量 view，否则复制</td><td>更安全，但可能产生拷贝</td></tr>
+          <tr><td><code>permute</code></td><td>任意交换维顺序</td><td>通常得到非连续张量</td></tr>
+          <tr><td><code>transpose</code></td><td>交换两维</td><td>是 permute 的特例</td></tr>
+          <tr><td><code>squeeze / unsqueeze</code></td><td>删除 / 插入长度 1 的维</td><td>常用于 batch/channel 对齐</td></tr>
+          <tr><td><code>flatten</code></td><td>合并一段连续维</td><td>CNN 接全连接层常用</td></tr>
+        </tbody></table></div>
+        <pre><code>x = torch.randn(2, 3, 4)
+y = x.permute(0, 2, 1)       # (2, 4, 3), usually non-contiguous
+z = y.contiguous().view(2, -1)
+
+a = torch.randn(5, 1, 7)
+b = torch.randn(1, 3, 1)
+c = a + b                    # (5, 3, 7), broadcasting</code></pre>
+        <div class="callout"><strong>广播规则：</strong>从最后一维向前比较；两维相等，或其中一个为 1，才兼容。输出在每维取较大值。</div>
+        <h3>索引、聚合与线性代数</h3>
+        <ul class="checklist">
+          <li>基本切片通常是 view；布尔索引和高级索引通常会产生新张量。</li>
+          <li><code>gather</code> 按索引取值，<code>scatter</code> 按索引写值；分类取目标 logit 时常见。</li>
+          <li><code>sum/mean/max</code> 要明确 <code>dim</code> 与 <code>keepdim</code>。</li>
+          <li><code>@ / matmul</code> 负责矩阵乘；<code>einsum</code> 适合把维度关系直接写进公式。</li>
+        </ul>
+        <details><summary>常见错误：为什么 Linear 报 mat1 and mat2 shapes cannot be multiplied？</summary><div>最后一维必须等于 Linear 的 <code>in_features</code>。先打印进入层之前的 shape；CNN 常见原因是 flatten 后大小算错，序列模型常见原因是把 T 与 D 交换了。</div></details>
+      </section>
+
+      <section class="chapter" id="autograd" data-keywords="自动求导 计算图 requires_grad backward detach no_grad inference_mode 叶子">
+        <div class="chapter-head"><span class="chapter-no">02</span><div><h2>Autograd：从损失回到参数</h2><p class="summary">前向动态构图，反向沿链式法则传播；梯度默认累积在叶子节点。</p></div></div>
+        <div class="diagram">
+          <svg viewBox="0 0 850 180" role="img" aria-label="自动求导计算图">
+            <defs><marker id="ah" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#e53e30"/></marker></defs>
+            <g font-family="sans-serif" text-anchor="middle">
+              <rect x="20" y="55" width="135" height="65" rx="12" fill="#fff1ef" stroke="#e53e30"/><text x="87" y="82" font-weight="700">参数 w</text><text x="87" y="103" font-size="13">叶子 · .grad</text>
+              <rect x="235" y="55" width="135" height="65" rx="12" fill="#fff" stroke="#cdbab6"/><text x="302" y="82" font-weight="700">ŷ = f(x,w)</text><text x="302" y="103" font-size="13">grad_fn</text>
+              <rect x="450" y="55" width="135" height="65" rx="12" fill="#fff" stroke="#cdbab6"/><text x="517" y="82" font-weight="700">loss</text><text x="517" y="103" font-size="13">标量</text>
+              <rect x="665" y="55" width="155" height="65" rx="12" fill="#201b1a"/><text x="742" y="82" fill="white" font-weight="700">backward()</text><text x="742" y="103" fill="#d7c7c4" font-size="13">链式法则</text>
+              <path d="M155 87 H230 M370 87 H445 M585 87 H660" stroke="#e53e30" stroke-width="3" marker-end="url(#ah)"/>
+              <path d="M742 125 C742 165 88 165 88 125" fill="none" stroke="#e53e30" stroke-width="3" marker-end="url(#ah)"/>
+            </g>
+          </svg>
+        </div>
+        <pre><code>w = torch.tensor(2.0, requires_grad=True)
+x = torch.tensor(3.0)
+loss = (w * x - 1) ** 2
+loss.backward()
+print(w.grad)  # d(loss)/dw
+w.grad.zero_()</code></pre>
+        <div class="grid">
+          <div class="card"><h4><code>requires_grad</code></h4><p>布尔开关，表示是否追踪图；它不存梯度值。</p></div>
+          <div class="card"><h4><code>.grad</code></h4><p>反向后累积的梯度；优化前需清零。</p></div>
+          <div class="card"><h4><code>grad_fn</code></h4><p>非叶子张量的反向节点，说明它是怎么计算出来的。</p></div>
+          <div class="card"><h4>动态图</h4><p>每次 forward 都依据实际 Python 控制流重新构图。</p></div>
+        </div>
+        <h3>断图与推理模式</h3>
+        <div class="table-wrap"><table><thead><tr><th>工具</th><th>作用域</th><th>典型场景</th></tr></thead><tbody>
+          <tr><td><code>x.detach()</code></td><td>返回共享存储但断开历史的新张量</td><td>停止某个分支反传</td></tr>
+          <tr><td><code>torch.no_grad()</code></td><td>上下文内不记录图</td><td>验证、手动更新参数</td></tr>
+          <tr><td><code>torch.inference_mode()</code></td><td>更强的只读推理优化</td><td>纯推理服务</td></tr>
+          <tr><td><code>retain_graph=True</code></td><td>反向后保留图</td><td>确实需要对同一图多次反向</td></tr>
+        </tbody></table></div>
+        <div class="callout warn"><strong>in-place 风险：</strong>反向计算会保存某些前向值；若你用 <code>add_</code>、<code>relu_</code> 或 <code>x += ...</code> 改写了它，版本计数不一致，反向会报错或语义错误。</div>
+        <h3>高阶梯度与自定义算子</h3>
+        <p><code>torch.autograd.grad</code> 可显式取得梯度并保留图；<code>create_graph=True</code> 用于高阶导。真正需要自定义反向时继承 <code>torch.autograd.Function</code>，实现静态 <code>forward/backward</code>，并用 <code>gradcheck</code> 验证。</p>
+      </section>
+
+      <section class="chapter" id="module" data-keywords="nn.Module parameter buffer state_dict layer activation dropout batchnorm loss">
+        <div class="chapter-head"><span class="chapter-no">03</span><div><h2>nn.Module：组织可训练系统</h2><p class="summary">Module 管理参数、buffer、子模块、设备迁移与序列化。</p></div></div>
+        <pre><code>from torch import nn
+
+class MLP(nn.Module):
+    def __init__(self, in_dim, hidden, classes):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, hidden),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(hidden, classes),
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+model = MLP(784, 256, 10)
+logits = model(torch.randn(32, 784))  # call __call__, which invokes forward</code></pre>
+        <div class="grid">
+          <div class="card"><h4>Parameter</h4><p>可训练张量，赋给 Module 属性后自动注册，进入 <code>parameters()</code> 和 <code>state_dict</code>。</p></div>
+          <div class="card"><h4>Buffer</h4><p>非训练状态，如 BN running mean。用 <code>register_buffer</code> 注册，也会随设备和权重保存。</p></div>
+          <div class="card"><h4>容器</h4><p><code>Sequential</code> 串联；<code>ModuleList/ModuleDict</code> 负责正确注册动态子层。</p></div>
+          <div class="card"><h4>Hook</h4><p>forward/backward hook 可观测激活与梯度；调试后应移除，避免内存泄漏。</p></div>
+        </div>
+        <h3>常用层与选择</h3>
+        <div class="table-wrap"><table><thead><tr><th>类别</th><th>常用模块</th><th>关键点</th></tr></thead><tbody>
+          <tr><td>线性 / 卷积</td><td>Linear, Conv1d/2d/3d, ConvTranspose</td><td>确认最后一维或通道维</td></tr>
+          <tr><td>激活</td><td>ReLU, GELU, SiLU, Sigmoid, Tanh</td><td>分类 logits 通常不要手动先 softmax</td></tr>
+          <tr><td>归一化</td><td>BatchNorm, LayerNorm, GroupNorm</td><td>BN 依赖 batch；Transformer 常用 LN</td></tr>
+          <tr><td>正则</td><td>Dropout, weight decay</td><td>Dropout 仅 train 生效</td></tr>
+          <tr><td>序列</td><td>Embedding, RNN, LSTM, GRU, Transformer</td><td>处理 padding、mask 与长度</td></tr>
+          <tr><td>损失</td><td>MSELoss, CrossEntropyLoss, BCEWithLogitsLoss</td><td>明确输入是 logits 还是概率</td></tr>
+        </tbody></table></div>
+        <div class="callout"><strong>train / eval：</strong><code>model.train()</code> 与 <code>model.eval()</code> 影响 Dropout 和 BatchNorm，不负责开启或关闭梯度；验证还需要 <code>no_grad</code>。</div>
+      </section>
+
+      <section class="chapter" id="data" data-keywords="Dataset DataLoader sampler collate augmentation padding workers pin_memory">
+        <div class="chapter-head"><span class="chapter-no">04</span><div><h2>数据管道：Dataset → DataLoader</h2><p class="summary">Dataset 定义单样本，collate 拼 batch，sampler 决定取样顺序。</p></div></div>
+        <div class="flow">
+          <div class="node"><b>磁盘 / 内存</b>原始样本</div><span class="arrow">→</span>
+          <div class="node"><b>Dataset</b>getitem 单样本</div><span class="arrow">→</span>
+          <div class="node"><b>Sampler</b>索引顺序</div><span class="arrow">→</span>
+          <div class="node"><b>collate</b>组成 batch</div><span class="arrow">→</span>
+          <div class="node"><b>DataLoader</b>预取与并行</div>
+        </div>
+        <pre><code>from torch.utils.data import Dataset, DataLoader
+
+class ToyDataset(Dataset):
+    def __init__(self, xs, ys, transform=None):
+        self.xs, self.ys, self.transform = xs, ys, transform
+    def __len__(self):
+        return len(self.ys)
+    def __getitem__(self, i):
+        x = self.xs[i]
+        if self.transform:
+            x = self.transform(x)
+        return x, self.ys[i]
+
+loader = DataLoader(dataset, batch_size=64, shuffle=True,
+                    num_workers=4, pin_memory=True, drop_last=False)</code></pre>
+        <h3>变长序列的 collate</h3>
+        <pre><code>from torch.nn.utils.rnn import pad_sequence
+
+def collate_fn(batch):
+    seqs, labels = zip(*batch)
+    lengths = torch.tensor([len(s) for s in seqs])
+    padded = pad_sequence(seqs, batch_first=True, padding_value=0)
+    mask = torch.arange(padded.size(1))[None, :] &lt; lengths[:, None]
+    return padded, lengths, mask, torch.tensor(labels)</code></pre>
+        <div class="grid">
+          <div class="card"><h4>数据增强</h4><p>随机增强只用于 train；val/test 使用确定性 resize/normalize。先可视化再训练。</p></div>
+          <div class="card"><h4>类别不平衡</h4><p>可用 WeightedRandomSampler、加权损失或重采样；评测先改为 per-class / macro-F1。</p></div>
+          <div class="card"><h4>吞吐优化</h4><p>逐步调 <code>num_workers</code>；GPU 搭配 pin_memory + non_blocking；先 profile 再加复杂度。</p></div>
+          <div class="card"><h4>划分纪律</h4><p>train/val/test 防泄漏；按用户、时间或实体分组，而非盲目随机行切分。</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="train" data-keywords="训练循环 loss optimizer scheduler checkpoint early stopping gradient accumulation clip">
+        <div class="chapter-head"><span class="chapter-no">05</span><div><h2>完整训练闭环</h2><p class="summary">训练不是四行 API，而是可复现的数据、模式、梯度、评测和 checkpoint 协议。</p></div></div>
+        <pre><code>def train_one_epoch(model, loader, criterion, optimizer, device):
+    model.train()
+    total_loss = 0.0
+    for x, y in loader:
+        x = x.to(device, non_blocking=True)
+        y = y.to(device, non_blocking=True)
+
+        optimizer.zero_grad(set_to_none=True)
+        logits = model(x)
+        loss = criterion(logits, y)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        total_loss += loss.item() * x.size(0)
+    return total_loss / len(loader.dataset)
+
+@torch.no_grad()
+def evaluate(model, loader, criterion, device):
+    model.eval()
+    # accumulate loss, predictions and labels; no backward
+    ...</code></pre>
+        <h3>损失函数协议</h3>
+        <div class="table-wrap"><table><thead><tr><th>任务</th><th>输出</th><th>损失</th><th>标签</th></tr></thead><tbody>
+          <tr><td>回归</td><td>实数</td><td>MSE / L1 / SmoothL1</td><td>float，同 shape</td></tr>
+          <tr><td>单标签多分类</td><td><code>(N,C)</code> logits</td><td>CrossEntropyLoss</td><td><code>(N,)</code> long 类别 id</td></tr>
+          <tr><td>二分类 / 多标签</td><td>logits</td><td>BCEWithLogitsLoss</td><td>float 0/1，同 shape</td></tr>
+          <tr><td>分割</td><td><code>(N,C,H,W)</code></td><td>CE / Dice / 组合</td><td><code>(N,H,W)</code> long</td></tr>
+        </tbody></table></div>
+        <div class="callout warn"><strong>数值稳定：</strong>CE 直接接 logits；二分类用 BCEWithLogitsLoss。不要自己先 sigmoid/softmax 再喂给带 logits 的损失。</div>
+        <h3>优化器与调度</h3>
+        <ul class="checklist">
+          <li>SGD + momentum：状态少、视觉从零训练常见；需要认真调学习率。</li>
+          <li>Adam / AdamW：收敛快，微调 Transformer 常见；一阶矩与二阶矩增加显存。</li>
+          <li>scheduler 通常跟随 optimizer 的真实更新步；梯度累积时不要每个微批都 step。</li>
+          <li>warmup 适合预训练模型微调；Cosine、StepLR、ReduceLROnPlateau 对应不同假设。</li>
+        </ul>
+        <h3>Checkpoint 与恢复训练</h3>
+        <pre><code>torch.save({
+    "model": model.state_dict(),
+    "optimizer": optimizer.state_dict(),
+    "scheduler": scheduler.state_dict(),
+    "epoch": epoch,
+    "best_metric": best_metric,
+    "config": config,
+}, "checkpoint.pt")
+
+ckpt = torch.load("checkpoint.pt", map_location=device)
+model.load_state_dict(ckpt["model"])
+optimizer.load_state_dict(ckpt["optimizer"])</code></pre>
+        <p>早停应监控 val 指标，保存最佳权重，并设置耐心值。恢复训练需保存 optimizer 与 scheduler；只做推理则保存模型权重和必要配置即可。</p>
+      </section>
+
+      <section class="chapter" id="model-zoo" data-keywords="CNN 卷积 ResNet RNN LSTM embedding attention Transformer mask">
+        <div class="chapter-head"><span class="chapter-no">06</span><div><h2>经典模型族与归纳偏置</h2><p class="summary">CNN 假设局部与平移共享；RNN 假设顺序递归；Attention 让位置直接全局交互。</p></div></div>
+        <h3>CNN：局部模式与层级特征</h3>
+        <div class="grid">
+          <div class="card"><h4>卷积</h4><p>kernel、stride、padding、dilation 决定输出空间和感受野；参数在位置间共享。</p></div>
+          <div class="card"><h4>池化</h4><p>MaxPool 强调显著响应；AvgPool 聚合整体。现代架构也常用 stride conv。</p></div>
+          <div class="card"><h4>BatchNorm</h4><p>train 用 batch 统计并更新 running；eval 使用 running 统计。</p></div>
+          <div class="card"><h4>Residual</h4><p><code>y = F(x) + x</code> 提供恒等与梯度通道，使深网更易优化。</p></div>
+        </div>
+        <pre><code>class ResidualBlock(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        self.f = nn.Sequential(
+            nn.Conv2d(c, c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(c), nn.ReLU(),
+            nn.Conv2d(c, c, 3, padding=1, bias=False),
+            nn.BatchNorm2d(c),
+        )
+    def forward(self, x):
+        return torch.relu(self.f(x) + x)</code></pre>
+        <h3>RNN / LSTM：状态随时间传递</h3>
+        <div class="flow">
+          <div class="node"><b>Token id</b>(N,T)</div><span class="arrow">→</span>
+          <div class="node"><b>Embedding</b>(N,T,D)</div><span class="arrow">→</span>
+          <div class="node"><b>LSTM</b>hidden/cell</div><span class="arrow">→</span>
+          <div class="node"><b>分类头</b>logits</div>
+        </div>
+        <p>Embedding 实现上按 id 查表，数学上等价于 one-hot 乘权重。变长序列用 padding + lengths；LSTM 可用 <code>pack_padded_sequence</code> 跳过 pad。LSTM 的 forget/input/output 门控制长期状态，缓解朴素 RNN 的梯度消失，但不能彻底消除长依赖问题。</p>
+        <h3>Transformer：全局依赖与并行计算</h3>
+        <pre><code>def attention(q, k, v, mask=None):
+    d = q.size(-1)
+    scores = q @ k.transpose(-2, -1) / (d ** 0.5)
+    if mask is not None:
+        scores = scores.masked_fill(~mask, -1e9)
+    weights = scores.softmax(dim=-1)
+    return weights @ v</code></pre>
+        <div class="grid">
+          <div class="card"><h4>Q / K / V</h4><p>Q 发起查询，K 用于匹配，V 是最终被加权混合的内容。</p></div>
+          <div class="card"><h4>缩放</h4><p>除以 <code>sqrt(d_k)</code> 防止点积随维度变大，使 softmax 过早饱和。</p></div>
+          <div class="card"><h4>多头</h4><p>在多个子空间并行关注关系，拼接后再做输出投影。</p></div>
+          <div class="card"><h4>位置与 Mask</h4><p>位置编码注入顺序；padding mask 挡填充，causal mask 挡未来。</p></div>
+        </div>
+        <div class="callout"><strong>Encoder vs Decoder：</strong>Encoder 通常双向看全序列，适合表征与分类；自回归 Decoder 使用 causal mask，按前缀预测下一个 token。Encoder-Decoder 还包含 cross-attention。</div>
+        <p>标准自注意力构造 <code>(T,T)</code> 分数矩阵，时间和显存对序列长度为 <code>O(T²)</code>。长序列优化包括缩短上下文、稀疏/线性注意力、FlashAttention 与分块。</p>
+      </section>
+
+      <section class="chapter" id="transfer" data-keywords="迁移学习 微调 冻结 评估 混淆矩阵 F1 类别不平衡">
+        <div class="chapter-head"><span class="chapter-no">07</span><div><h2>迁移学习、评估与误差分析</h2><p class="summary">先建立可复现基线，再一次只改一个因素；指标必须回答业务问题。</p></div></div>
+        <h3>微调策略</h3>
+        <div class="flow">
+          <div class="node"><b>加载预训练</b>匹配预处理</div><span class="arrow">→</span>
+          <div class="node"><b>替换任务头</b>num_classes</div><span class="arrow">→</span>
+          <div class="node"><b>冻结基线</b>只训新头</div><span class="arrow">→</span>
+          <div class="node"><b>逐层解冻</b>骨干小学习率</div>
+        </div>
+        <ul class="checklist">
+          <li>小数据、域接近预训练数据：先冻结 backbone；数据充足或域偏移大：逐步解冻。</li>
+          <li>骨干学习率通常小于新头；全网同一大 lr 容易破坏预训练表示。</li>
+          <li>文本微调要保存 tokenizer；图像微调要记录 resize/normalize。</li>
+        </ul>
+        <h3>不要只看 Accuracy</h3>
+        <div class="table-wrap"><table><thead><tr><th>指标</th><th>回答的问题</th><th>适用</th></tr></thead><tbody>
+          <tr><td>Accuracy</td><td>总体猜对多少</td><td>类别均衡、代价近似</td></tr>
+          <tr><td>Precision</td><td>报出的阳性里多少是真的</td><td>误报昂贵</td></tr>
+          <tr><td>Recall</td><td>真实阳性找回多少</td><td>漏报昂贵</td></tr>
+          <tr><td>F1 / macro-F1</td><td>精确率与召回率平衡；各类等权</td><td>类别不平衡</td></tr>
+          <tr><td>ROC-AUC / PR-AUC</td><td>跨阈值排序能力</td><td>二分类；极不平衡优先看 PR-AUC</td></tr>
+          <tr><td>Calibration</td><td>0.8 置信度是否约 80% 正确</td><td>风险决策</td></tr>
+        </tbody></table></div>
+        <p>误差分析流程：混淆矩阵定位“谁被谁吞” → 按类和置信度抽坏样本 → 区分错标、模糊、域偏移与模型缺陷 → 形成一条可证伪改进假设 → 单因素消融。</p>
+      </section>
+
+      <section class="chapter" id="performance" data-keywords="GPU CUDA AMP autocast GradScaler 显存 profiler compile">
+        <div class="chapter-head"><span class="chapter-no">08</span><div><h2>GPU、混合精度与性能工程</h2><p class="summary">性能优化先测瓶颈；显存先拆账；AMP 是条件优化，不是必快开关。</p></div></div>
+        <h3>显存四块账单</h3>
+        <div class="grid">
+          <div class="card"><h4>参数</h4><p>随模型规模；推理仍保留。</p></div>
+          <div class="card"><h4>激活</h4><p>随 batch、图像分辨率、序列长度；训练常是最大头。</p></div>
+          <div class="card"><h4>梯度</h4><p>与可训练参数同形；推理不需要。</p></div>
+          <div class="card"><h4>优化器状态</h4><p>Adam 的 m、v 约多两份参数量；SGD 状态更少。</p></div>
+        </div>
+        <h3>AMP 训练骨架</h3>
+        <pre><code>scaler = torch.amp.GradScaler("cuda")
+
+optimizer.zero_grad(set_to_none=True)
+with torch.autocast(device_type="cuda", dtype=torch.float16):
+    logits = model(x)
+    loss = criterion(logits, y)
+
+scaler.scale(loss).backward()
+scaler.unscale_(optimizer)
+torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+scaler.step(optimizer)
+scaler.update()</code></pre>
+        <p><code>autocast</code> 为不同算子选择合适精度；GradScaler 主要防 fp16 小梯度下溢。bf16 指数范围接近 fp32，通常不需要 scaler。AMP 是否更快取决于硬件、模型矩阵规模和数据瓶颈。</p>
+        <h3>OOM 的处理顺序</h3>
+        <ol>
+          <li>减 micro-batch；用梯度累积保住有效 batch。</li>
+          <li>缩短序列、降低分辨率；Attention 对长度是平方关系。</li>
+          <li>启用 AMP / bf16。</li>
+          <li>激活检查点，以计算换显存。</li>
+          <li>冻结部分层、使用更小模型或低内存优化器。</li>
+        </ol>
+        <h3>Profiler 与编译</h3>
+        <pre><code>with torch.profiler.profile(
+    activities=[torch.profiler.ProfilerActivity.CPU,
+                torch.profiler.ProfilerActivity.CUDA],
+    record_shapes=True,
+    profile_memory=True,
+) as prof:
+    for _ in range(10):
+        train_step()
+
+print(prof.key_averages().table(sort_by="cuda_time_total"))
+
+# PyTorch 2.x: after correctness is established
+model = torch.compile(model)</code></pre>
+        <div class="callout ok"><strong>优化报告应只有一个主结论：</strong>“最大头是 X，占比 Y，因此下一刀改 Z。”若 GPU 在等 DataLoader，AMP 不会解决吞吐问题。</div>
+      </section>
+
+      <section class="chapter" id="distributed" data-keywords="DDP 分布式 DataParallel all-reduce sampler FSDP">
+        <div class="chapter-head"><span class="chapter-no">09</span><div><h2>分布式训练：从 DDP 到分片</h2><p class="summary">数据并行复制模型、切分 batch、同步梯度；现代多卡默认使用 DDP。</p></div></div>
+        <div class="diagram">
+          <svg viewBox="0 0 860 260" role="img" aria-label="DDP 数据并行流程">
+            <g font-family="sans-serif" text-anchor="middle">
+              <text x="430" y="26" font-size="17" font-weight="700" fill="#b8271d">同一模型副本 · 不同数据分片</text>
+              <rect x="50" y="58" width="190" height="80" rx="14" fill="#fff1ef" stroke="#e53e30"/><text x="145" y="91" font-weight="700">Rank 0 · GPU 0</text><text x="145" y="116" font-size="13">batch shard 0 → grad 0</text>
+              <rect x="335" y="58" width="190" height="80" rx="14" fill="#fff1ef" stroke="#e53e30"/><text x="430" y="91" font-weight="700">Rank 1 · GPU 1</text><text x="430" y="116" font-size="13">batch shard 1 → grad 1</text>
+              <rect x="620" y="58" width="190" height="80" rx="14" fill="#fff1ef" stroke="#e53e30"/><text x="715" y="91" font-weight="700">Rank 2 · GPU 2</text><text x="715" y="116" font-size="13">batch shard 2 → grad 2</text>
+              <path d="M145 140 V180 H715 V140 M430 140 V180" fill="none" stroke="#e53e30" stroke-width="3"/>
+              <rect x="300" y="180" width="260" height="58" rx="14" fill="#201b1a"/><text x="430" y="215" fill="white" font-weight="700">Gradient All-Reduce</text>
+            </g>
+          </svg>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th></th><th>DataParallel</th><th>DistributedDataParallel</th></tr></thead><tbody>
+          <tr><td>进程</td><td>单进程多卡</td><td>通常一卡一进程</td></tr>
+          <tr><td>通信</td><td>scatter / gather 到主卡</td><td>梯度 all-reduce</td></tr>
+          <tr><td>扩展性</td><td>主卡瓶颈</td><td>单机与多机均较好</td></tr>
+          <tr><td>推荐</td><td>旧式、简单试验</td><td>生产训练默认</td></tr>
+        </tbody></table></div>
+        <pre><code># launched with: torchrun --nproc_per_node=4 train.py
+import os, torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
+
+dist.init_process_group("nccl")
+rank = int(os.environ["LOCAL_RANK"])
+torch.cuda.set_device(rank)
+model = DDP(model.to(rank), device_ids=[rank])
+
+sampler = torch.utils.data.DistributedSampler(dataset, shuffle=True)
+# each epoch: sampler.set_epoch(epoch)</code></pre>
+        <p>有效 batch = 单卡 batch × GPU 数 × 累积步数。只有 rank 0 打日志和保存；每卡需要独立 DataLoader + DistributedSampler。大模型放不下单卡时，进入 FSDP / ZeRO：分片参数、梯度与优化器状态；进一步涉及张量并行、流水线并行与通信计算重叠。</p>
+      </section>
+
+      <section class="chapter" id="debug" data-keywords="调试 nan inf assert reproducibility seed checkpoint experiment">
+        <div class="chapter-head"><span class="chapter-no">10</span><div><h2>调试、复现与实验管理</h2><p class="summary">让错误停在刚发生的边界，让实验留下足够信息被未来复现。</p></div></div>
+        <h3>四处断言</h3>
+        <div class="flow">
+          <div class="node"><b>输入</b>shape / dtype / device</div><span class="arrow">→</span>
+          <div class="node"><b>关键层</b>预期 shape</div><span class="arrow">→</span>
+          <div class="node"><b>loss 前</b>logits / target</div><span class="arrow">→</span>
+          <div class="node"><b>反向后</b>grad finite / norm</div>
+        </div>
+        <pre><code>def assert_finite(t, name):
+    assert torch.isfinite(t).all(), (
+        f"{name} has non-finite values; "
+        f"min={t.nan_to_num().min().item():.3g}, "
+        f"max={t.nan_to_num().max().item():.3g}"
+    )
+
+torch.autograd.set_detect_anomaly(True)  # temporary; slow</code></pre>
+        <h3>NaN / Inf 排查顺序</h3>
+        <ol>
+          <li>输入是否有坏值、空 batch、标签越界。</li>
+          <li>找到第一个非有限的 activation / logits / loss。</li>
+          <li>检查 <code>log(0)</code>、除零、负数开方、未稳定的 exp/softmax。</li>
+          <li>检查学习率、梯度范数、AMP 的 unscale/clip 顺序。</li>
+          <li>最后短暂开启 anomaly detection 定位反向算子。</li>
+        </ol>
+        <h3>复现清单</h3>
+        <ul class="checklist">
+          <li>保存代码版本、依赖、随机种子、数据版本与固定划分。</li>
+          <li>记录模型、优化器、lr schedule、batch、增强、AMP、训练步数。</li>
+          <li>配置文件是单一事实源；README 命令与配置一致。</li>
+          <li>消融一次只改一个因素，保留失败实验而非只挑最好数字。</li>
+        </ul>
+        <pre><code>import random, numpy as np, torch
+seed = 42
+random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+torch.cuda.manual_seed_all(seed)
+# Determinism may reduce performance and some ops remain nondeterministic.
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False</code></pre>
+      </section>
+
+      <section class="chapter" id="deploy" data-keywords="推理 export TorchScript ONNX quantization serving latency">
+        <div class="chapter-head"><span class="chapter-no">11</span><div><h2>推理、导出与部署</h2><p class="summary">部署不是保存一份权重，而是保存从原始输入到可解释输出的完整协议。</p></div></div>
+        <h3>推理协议</h3>
+        <pre><code>model.eval()
+with torch.inference_mode():
+    with torch.autocast("cuda", enabled=use_amp):
+        logits = model(batch)
+        probs = logits.softmax(-1)</code></pre>
+        <ul class="checklist">
+          <li>预处理必须与验证一致；文本模型同时保存 tokenizer / vocab。</li>
+          <li>先 warmup，再测稳态延迟；CUDA 计时前后需要 synchronize。</li>
+          <li>同时报告 batch=1 延迟与 batch&gt;1 吞吐；平均值之外可报 P50/P95。</li>
+        </ul>
+        <h3>导出选择</h3>
+        <div class="grid">
+          <div class="card"><h4>state_dict</h4><p>最灵活，需要 Python 模型代码。适合继续训练与同生态推理。</p></div>
+          <div class="card"><h4>TorchScript / torch.export</h4><p>PyTorch 图表示；适合离开 Python 或进入编译后端。动态控制流需验证。</p></div>
+          <div class="card"><h4>ONNX</h4><p>跨框架中间格式，可进 ONNX Runtime / TensorRT；关注 opset 与动态轴。</p></div>
+          <div class="card"><h4>量化</h4><p>动态、静态或 QAT，把权重/激活降到 int8 等；速度收益依赖硬件与算子。</p></div>
+        </div>
+        <div class="flow">
+          <div class="node"><b>PyTorch eval</b>参考输出</div><span class="arrow">→</span>
+          <div class="node"><b>导出</b>固定 IO 约定</div><span class="arrow">→</span>
+          <div class="node"><b>新进程加载</b>目标 runtime</div><span class="arrow">→</span>
+          <div class="node"><b>数值比对</b>误差 + argmax</div><span class="arrow">→</span>
+          <div class="node"><b>压测</b>延迟 / 吞吐 / 内存</div>
+        </div>
+        <div class="callout warn"><strong>导出验收：</strong>同一输入下与 PyTorch 参考输出数值接近，并用真实样本抽检。只有“文件生成成功”不算部署成功。</div>
+        <p>服务层还需要输入校验、动态 batching、并发限制、超时、日志、指标监控、模型版本与回滚。生产监控要覆盖延迟、错误率、输入漂移、置信度与业务指标，而不仅是 GPU 利用率。</p>
+      </section>
+
+      <section class="chapter" id="advanced" data-keywords="高级 functorch vmap compile sparse quantization pruning generative reinforcement geometric">
+        <div class="chapter-head"><span class="chapter-no">12</span><div><h2>高级主题与知识边界</h2><p class="summary">以下主题不是入门闭环的前置条件，但决定你能否进入特定研究或大规模工程方向。</p></div></div>
+        <div class="grid three">
+          <div class="card"><h4>函数变换</h4><p><code>torch.func</code> 的 grad、vmap、jacrev/jacfwd，用于批量雅可比、高阶优化与元学习。</p></div>
+          <div class="card"><h4>稀疏与图</h4><p>sparse tensor、EmbeddingBag、图神经网络生态；稀疏格式和算子支持需逐项确认。</p></div>
+          <div class="card"><h4>生成模型</h4><p>自回归、VAE、GAN、Diffusion；训练目标与采样过程不同，但仍落回 Module/Autograd/Loop。</p></div>
+          <div class="card"><h4>强化学习</h4><p>环境、策略、价值、回放与 on/off-policy；数据不再 i.i.d.，训练稳定性更难。</p></div>
+          <div class="card"><h4>模型压缩</h4><p>蒸馏、剪枝、量化、低秩适配（LoRA）；必须同时测精度、延迟和实际内存。</p></div>
+          <div class="card"><h4>大模型并行</h4><p>FSDP/ZeRO、张量并行、流水线并行、混合并行；核心是内存分片与通信拓扑。</p></div>
+        </div>
+        <h3>何时进入高级主题？</h3>
+        <p>当你已能独立完成：数据划分 → 基线 → 训练评估 → 误差分析 → 性能定位 → 导出验证。若基础闭环还不稳，高级 API 只会增加不可控变量。</p>
+      </section>
+
+      <section class="chapter" id="project" data-keywords="项目 模板 directory readme test config">
+        <div class="chapter-head"><span class="chapter-no">13</span><div><h2>可交付项目模板</h2><p class="summary">代码结构服务于复现和替换，而不是为了看起来“像大项目”。</p></div></div>
+        <pre><code>project/
+├── README.md
+├── requirements.txt
+├── configs/baseline.yaml
+├── data/                 # raw data usually ignored; keep split metadata
+├── src/
+│   ├── datasets.py
+│   ├── models.py
+│   ├── train.py
+│   ├── evaluate.py
+│   ├── infer.py
+│   └── utils.py
+├── tests/
+│   ├── test_shapes.py
+│   └── test_inference.py
+├── outputs/              # checkpoints, metrics, plots
+└── scripts/
+    ├── train_baseline.sh
+    └── reproduce_best.sh</code></pre>
+        <div class="grid">
+          <div class="card"><h4>实验计划</h4><p>任务、数据、划分、主指标、基线假设、时间盒。</p></div>
+          <div class="card"><h4>基线验收</h4><p>小样本能过拟合；全量 loss 下降；val 有数；checkpoint 可加载。</p></div>
+          <div class="card"><h4>消融表</h4><p>改动、锁定项、指标、速度/显存、结论。失败行不能删除。</p></div>
+          <div class="card"><h4>README</h4><p>安装、数据、训练、评估、推理、结果、限制、失败尝试。</p></div>
+        </div>
+        <h3>从研究到交付的流程图</h3>
+        <div class="flow">
+          <div class="node"><b>定义</b>问题 / 指标</div><span class="arrow">→</span>
+          <div class="node"><b>基线</b>最小可跑</div><span class="arrow">→</span>
+          <div class="node"><b>诊断</b>矩阵 / profiler</div><span class="arrow">→</span>
+          <div class="node"><b>消融</b>一次一刀</div><span class="arrow">→</span>
+          <div class="node"><b>交付</b>复现 / 导出</div>
+        </div>
+      </section>
+
+      <section class="chapter" id="cheatsheet" data-keywords="速查 面试 checklist api 学完">
+        <div class="chapter-head"><span class="chapter-no">14</span><div><h2>速查、面试与学完标准</h2><p class="summary">真正学会的标志不是看完，而是不看资料能写、能解释、能排错。</p></div></div>
+        <h3>API 最小速查</h3>
+        <div class="table-wrap"><table><thead><tr><th>目的</th><th>API</th><th>记忆句</th></tr></thead><tbody>
+          <tr><td>搬设备</td><td><code>.to(device)</code></td><td>模型、输入、标签、手建中间量同设备</td></tr>
+          <tr><td>断图</td><td><code>detach / no_grad</code></td><td>局部切断 vs 上下文不构图</td></tr>
+          <tr><td>模式</td><td><code>train / eval</code></td><td>控制 BN 与 Dropout，不控制梯度</td></tr>
+          <tr><td>反向</td><td><code>backward</code></td><td>梯度累积，更新前清零</td></tr>
+          <tr><td>保存</td><td><code>state_dict</code></td><td>训练恢复还要 optimizer/scheduler/config</td></tr>
+          <tr><td>稳定分类</td><td><code>CrossEntropyLoss</code></td><td>直接喂 logits + long 类别 id</td></tr>
+          <tr><td>梯度裁剪</td><td><code>clip_grad_norm_</code></td><td>backward 后、step 前</td></tr>
+          <tr><td>混合精度</td><td><code>autocast + GradScaler</code></td><td>前向选精度，scaler 抗 fp16 下溢</td></tr>
+        </tbody></table></div>
+        <h3>六道必须手写</h3>
+        <ol>
+          <li>Linear + 数值稳定 Softmax / CrossEntropy。</li>
+          <li>完整训练一步（含 zero_grad、backward、step）。</li>
+          <li>BN 前向公式与 train/eval 区别。</li>
+          <li>2D Conv 输出形状与感受野推算。</li>
+          <li>ResBlock 前向与捷径对齐。</li>
+          <li>Self-Attention（QKV、缩放、mask、softmax、乘 V）。</li>
+        </ol>
+        <h3>三条毕业线</h3>
+        <div class="grid three">
+          <div class="card"><strong>01 · 能写</strong><p>不看文档写出 train/eval/checkpoint 和一个模型。</p></div>
+          <div class="card"><strong>02 · 能交</strong><p>至少两个项目陌生人能按 README 复现与推理。</p></div>
+          <div class="card"><strong>03 · 能讲</strong><p>原理、手撕、项目深挖的 45 分钟模拟面试均答到点上。</p></div>
+        </div>
+        <div class="callout ok"><strong>建议学习法：</strong>每章“读 30 分钟 → 合上文档写 60 分钟 → 回答出门问题 20 分钟”。流畅阅读不是掌握；主动回忆、间隔重做和真实项目才是。</div>
+      </section>
+
+      <footer>PyTorch 从入门到工程实践 · 单文件学习文档 · 红白主题 · 支持离线阅读与打印</footer>
+    </main>
+  </div>
+  <button class="top-btn" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
+
+  <script>
+    const chapters = [...document.querySelectorAll(".chapter")];
+    const links = [...document.querySelectorAll("#toc a")];
+    const sidebar = document.querySelector(".sidebar");
+
+    function updateProgress() {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const pct = max > 0 ? (scrollY / max) * 100 : 0;
+      document.querySelector(".progress").style.setProperty("--read", pct + "%");
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(e => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      links.forEach(a => a.classList.toggle("active", a.hash === "#" + visible.target.id));
+    }, { rootMargin: "-15% 0px -70% 0px", threshold: [0, .1, .5] });
+    chapters.forEach(section => observer.observe(section));
+
+    document.querySelector("#search").addEventListener("input", event => {
+      const q = event.target.value.trim().toLowerCase();
+      chapters.forEach(section => {
+        const haystack = (section.textContent + " " + section.dataset.keywords).toLowerCase();
+        section.hidden = q && !haystack.includes(q);
+      });
+    });
+
+    document.querySelector(".top-btn").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+    document.querySelector(".menu-btn").addEventListener("click", () => sidebar.classList.toggle("open"));
+    links.forEach(a => a.addEventListener("click", () => sidebar.classList.remove("open")));
+    addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+  </script>
+</body>
+</html>

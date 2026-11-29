@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tensor 变换 · 交互演示</title>
+<style>
+  :root{
+    --orange:#ee4c2c; --orange-soft:#FFF3EE; --black:#1a1a1a; --charcoal:#2b2b2b;
+    --gray:#6b7280; --mid:#9aa0a8; --light:#e7e7e9; --soft:#f6f6f7; --ok:#16a34a; --bad:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#fafafa;color:var(--black);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.45;
+  }
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  .app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+  header.top{
+    flex:0 0 auto;background:var(--charcoal);color:#fff;padding:12px 20px;
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  }
+  header.top h1{margin:0;font-size:17px;font-weight:800}
+  header.top .mark{color:var(--orange);font-weight:900}
+  header.top p{margin:0;color:#c9ccd1;font-size:12.5px}
+
+  .main-grid{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}
+
+  /* ---- left: controls (independently scrollable) ---- */
+  .side-panel{
+    overflow-y:auto;border-right:1px solid var(--light);background:#fff;padding:14px 14px 40px;
+  }
+  .side-panel .block{margin-bottom:14px}
+  .side-panel h2{
+    margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);
+    font-family:"JetBrains Mono",monospace;font-weight:800;
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row + .row{margin-top:8px}
+  label.f{font-size:12.5px;color:var(--gray);display:flex;align-items:center;gap:6px}
+  input.txt{
+    font-family:"JetBrains Mono",monospace;font-size:13px;padding:6px 9px;border:1px solid var(--light);
+    border-radius:8px;width:88px;background:#fff;color:var(--black);
+  }
+  input.txt:focus{outline:none;border-color:var(--orange)}
+  button{
+    font-family:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px;
+    border:1px solid var(--light);background:#fff;color:var(--charcoal);cursor:pointer;transition:.12s;
+  }
+  button:hover{border-color:var(--orange);color:var(--orange)}
+  button.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+  button.primary:hover{background:#d63e20;color:#fff}
+  button.ghost{background:var(--soft)}
+  .op-group{
+    border:1px solid var(--light);border-radius:10px;padding:9px 10px;margin-bottom:8px;background:#fff;
+  }
+  .op-group .top-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .op-group .name{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:13px;min-width:76px;color:var(--black)}
+  .op-group .hint{font-size:11px;color:var(--mid);margin-top:4px;display:block;line-height:1.3}
+  .op-group input.txt{width:74px}
+
+  .chain{
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#1f1f1f;color:#f5f5f5;
+    padding:9px 11px;border-radius:10px;overflow-x:auto;white-space:nowrap;
+  }
+  .chain .fn{color:#ff8a6a}
+  .chain .base{color:#8be9fd}
+
+  /* ---- right: live result (always visible, no page scroll needed) ---- */
+  .result-panel{
+    overflow-y:auto;padding:14px 18px 20px;display:flex;flex-direction:column;gap:12px;min-height:0;
+  }
+  .card{
+    background:#fff;border:1px solid var(--light);border-radius:14px;padding:12px 15px;
+    box-shadow:0 6px 18px rgba(20,20,20,.04);flex:0 0 auto;
+  }
+  .card h2{
+    margin:0 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);
+    font-family:"JetBrains Mono",monospace;font-weight:800;
+  }
+  .card.grow{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .card .subttl{font-size:12px;color:var(--gray);margin:0 0 8px;line-height:1.35}
+
+  .explain{
+    background:var(--orange-soft);border-left:6px solid var(--orange);border-radius:0 10px 10px 0;
+    padding:10px 13px;font-size:13.5px;line-height:1.42;color:var(--charcoal);
+  }
+  .explain strong{color:var(--black)}
+  .explain code{color:var(--orange);font-weight:800}
+  .explain.err{background:#fef2f2;border-left-color:var(--bad)}
+  .explain.err code{color:var(--bad)}
+
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .meta{background:var(--soft);border-radius:9px;padding:8px 10px}
+  .meta .k{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mid);font-family:"JetBrains Mono",monospace;font-weight:700;margin-bottom:3px}
+  .meta .v{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:15px;color:var(--black)}
+  .meta .v.good{color:var(--ok)}
+  .meta .v.bad{color:var(--bad)}
+  .badge{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;margin-left:6px}
+  .badge.share{background:var(--orange-soft);color:var(--orange)}
+  .badge.copy{background:#eef2ff;color:#4338ca}
+  .stride-line{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--gray);margin-top:8px}
+  .stride-line b{color:var(--charcoal)}
+
+  /* logical view — scrolls internally so page never needs to scroll */
+  .view-box{overflow:auto;flex:1 1 auto;min-height:0;padding:2px}
+  .slice-gallery{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .slice{display:inline-flex;flex-direction:column;align-items:flex-start}
+  .slice-label{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:800;color:var(--gray);
+    background:var(--soft);border-radius:6px;padding:2px 7px;margin-bottom:6px;
+  }
+  .col-header-row{display:flex;gap:3px;margin-bottom:3px;padding-left:0}
+  .col-header{width:38px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:9px;color:var(--mid)}
+  .body-row{display:flex;align-items:center;gap:3px}
+  .row-header{width:20px;text-align:right;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mid);flex-shrink:0}
+  .cellrow{display:flex;gap:3px}
+  .cell{
+    width:38px;height:38px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-weight:800;font-size:13px;
+    border:1px solid rgba(0,0,0,.08);color:var(--black);cursor:default;transition:.1s;flex-shrink:0;
+  }
+  .cell:hover{outline:2px solid var(--orange);outline-offset:-2px}
+  .cell.hl{outline:2.5px solid var(--charcoal);outline-offset:-2px;box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:2}
+  .scalar-cell{width:50px;height:50px;font-size:18px}
+
+  .readout{
+    flex:0 0 auto;margin-top:8px;padding:8px 12px;background:var(--charcoal);color:#f5f5f5;border-radius:9px;
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;min-height:16px;
+  }
+  .readout .eq{color:#ffd9cd}
+  .readout .val{color:#8be9fd;font-weight:800}
+  .readout.empty{color:#8b8f96}
+
+  /* storage strip */
+  .storage-strip{display:flex;gap:4px;flex-wrap:wrap;align-items:center;overflow:auto}
+  .scell{
+    min-width:38px;height:38px;padding:0 3px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;border:1px solid rgba(0,0,0,.08);position:relative;
+  }
+  .scell .val{font-weight:800;font-size:12.5px}
+  .scell .idx{font-size:8px;color:rgba(0,0,0,.4);margin-top:0}
+  .scell.hl{outline:2.5px solid var(--charcoal);outline-offset:-2px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+  .scell.unused{background:#f1f1f2 !important;color:var(--mid)}
+  .scell.unused .idx{color:var(--mid)}
+
+  @media (max-width: 880px){
+    .main-grid{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow-y:auto}
+    .side-panel{border-right:none;border-bottom:1px solid var(--light);max-height:44vh}
+    .app{height:auto;overflow:visible}
+    body{overflow-y:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1><span class="mark">Tensor</span> 变换 · 交互演示</h1>
+    <p>左边点操作，右边立刻看变化 · 悬停格子看坐标→内存地址计算过程</p>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- LEFT: controls -->
+    <aside class="side-panel">
+      <div class="block">
+        <h2>创建</h2>
+        <div class="row">
+          <label class="f">shape<input class="txt" id="initShape" value="2,3,4" placeholder="如 2,3,4"></label>
+        </div>
+        <div class="row">
+          <button class="primary" id="createBtn">创建 arange</button>
+          <button class="ghost" id="resetBtn">重置</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>操作</h2>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">reshape</span>
+            <input class="txt" id="reshapeArg" value="6,4">
+            <button data-op="reshape">apply</button>
+          </div>
+          <span class="hint">能零拷贝就共享，否则自动 clone</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">view</span>
+            <input class="txt" id="viewArg" value="6,4">
+            <button data-op="view">apply</button>
+          </div>
+          <span class="hint">只允许零拷贝，否则报错</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">permute</span>
+            <input class="txt" id="permuteArg" value="0,2,1">
+            <button data-op="permute">apply</button>
+          </div>
+          <span class="hint">给出完整新维序</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">transpose</span>
+            <input class="txt" id="transposeArg" value="0,1" style="width:60px">
+            <button data-op="transpose">apply</button>
+          </div>
+          <span class="hint">交换两维</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">t()</span>
+            <button data-op="t">apply</button>
+          </div>
+          <span class="hint">仅 2D 矩阵转置</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">squeeze</span>
+            <input class="txt" id="squeezeArg" value="" placeholder="留空=全部" style="width:64px">
+            <button data-op="squeeze">apply</button>
+          </div>
+          <span class="hint">去掉长度为 1 的维</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">unsqueeze</span>
+            <input class="txt" id="unsqueezeArg" value="0" style="width:50px">
+            <button data-op="unsqueeze">apply</button>
+          </div>
+          <span class="hint">插入一个长度 1 的维</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">flatten</span>
+            <button data-op="flatten">apply</button>
+          </div>
+          <span class="hint">reshape 到 1D</span>
+        </div>
+
+        <div class="op-group">
+          <div class="top-row">
+            <span class="name">contiguous</span>
+            <button data-op="contiguous">apply</button>
+          </div>
+          <span class="hint">按需拷贝成连续</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>调用链</h2>
+        <div class="chain" id="chain"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: live result, always in view -->
+    <section class="result-panel">
+
+      <div class="card">
+        <h2>上一步发生了什么</h2>
+        <div class="explain" id="explain">创建一个 tensor 开始。</div>
+      </div>
+
+      <div class="card">
+        <h2>元数据</h2>
+        <div class="meta-grid" id="metaGrid"></div>
+        <div class="stride-line" id="strideLine"></div>
+      </div>
+
+      <div class="card grow">
+        <h2>逻辑视图（切片矩阵）</h2>
+        <p class="subttl">≥3 维拆成一叠 2D 切片；同色 = 同一行。悬停看 <b>坐标→内存地址</b>。</p>
+        <div class="view-box" id="viewBox"></div>
+        <div class="readout empty" id="readout">悬停任意格子，看它是怎么从 storage 里算出来的。</div>
+      </div>
+
+      <div class="card">
+        <h2>底层 Storage（一维内存）</h2>
+        <p class="subttl">view 家族<strong>不改这里</strong>；只有拷贝时才生成新 storage。<b>同色挨在一起</b>=连续；<b>散开</b>=被 permute/transpose 拆散。</p>
+        <div class="storage-strip" id="storageStrip"></div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- state ----------
+  let S = null; // {storage:[], storageId, shape:[], stride:[], offset:0, chain:string}
+  let storageCounter = 0;
+
+  const PALETTE = ['#FFE3D6','#DCEEFF','#DFF5DD','#FCF0C7','#EEE1FB','#D9F7F0','#FCE1EC','#E7E7EA','#FFF0AE','#D6E9FF','#DFF3D3','#F9DCD8','#E0F7FA','#F0E4D7'];
+
+  const $ = id => document.getElementById(id);
+
+  function prod(a){return a.reduce((x,y)=>x*y,1);}
+
+  function contiguousStride(shape){
+    const st = new Array(shape.length).fill(1);
+    for(let i=shape.length-2;i>=0;i--) st[i]=st[i+1]*shape[i+1];
+    return st;
+  }
+
+  function isContiguous(shape,stride){
+    let expected = 1;
+    for(let i=shape.length-1;i>=0;i--){
+      if(shape[i]!==1){
+        if(stride[i]!==expected) return false;
+        expected*=shape[i];
+      }
+    }
+    return true;
+  }
+
+  // PyTorch computeStride port: returns new stride array or null
+  function computeStride(oldshape, oldstride, newshape){
+    if(prod(oldshape)===0) return contiguousStride(newshape);
+    const newstride = new Array(newshape.length).fill(0);
+    if(newshape.length===0) return newstride;
+    let viewD = newshape.length-1;
+    let chunkBaseStride = oldstride[oldshape.length-1];
+    let tensorNumel = 1;
+    let viewNumel = 1;
+    for(let tensorD = oldshape.length-1; tensorD>=0; tensorD--){
+      tensorNumel *= oldshape[tensorD];
+      if(tensorD===0 || (oldshape[tensorD-1]!==1 && oldstride[tensorD-1] !== tensorNumel*chunkBaseStride)){
+        while(viewD>=0 && (viewNumel < tensorNumel || newshape[viewD]===1)){
+          newstride[viewD] = viewNumel*chunkBaseStride;
+          viewNumel *= newshape[viewD];
+          viewD--;
+        }
+        if(viewNumel !== tensorNumel) return null;
+        if(tensorD>0){
+          chunkBaseStride = oldstride[tensorD-1];
+          tensorNumel = 1;
+          viewNumel = 1;
+        }
+      }
+    }
+    if(viewD !== -1) return null;
+    return newstride;
+  }
+
+  function parseInts(str){
+    return str.split(',').map(s=>s.trim()).filter(s=>s.length).map(Number);
+  }
+
+  function inferShape(newshape, numel){
+    const neg = newshape.filter(x=>x===-1);
+    if(neg.length>1) throw new Error("最多只能有一个 -1");
+    if(neg.length===0){
+      if(prod(newshape)!==numel) throw new Error(`numel 不匹配：${prod(newshape)} ≠ ${numel}`);
+      return newshape.slice();
+    }
+    const rest = prod(newshape.filter(x=>x!==-1));
+    if(rest===0 || numel%rest!==0) throw new Error(`-1 无法整除：${numel} / ${rest}`);
+    return newshape.map(x=>x===-1?numel/rest:x);
+  }
+
+  // ---------- operations ----------
+  function create(shape){
+    const n = prod(shape);
+    S = {
+      storage: Array.from({length:n},(_,i)=>i),
+      storageId: ++storageCounter,
+      shape: shape.slice(),
+      stride: contiguousStride(shape),
+      offset: 0,
+    };
+    return {msg:`创建 <code>arange(${n}).reshape(${shape.join(',')})</code>：连续、行主序填入 storage。`, chain:`x = arange(${n}).reshape(${shape.join(',')})`};
+  }
+
+  function logicalValues(){ // flatten current logical view in row-major
+    const {shape,stride,offset,storage}=S;
+    const out=[];
+    const idx=new Array(shape.length).fill(0);
+    const total=prod(shape);
+    for(let c=0;c<total;c++){
+      let s=offset;
+      for(let d=0;d<shape.length;d++) s+=idx[d]*stride[d];
+      out.push(storage[s]);
+      for(let d=shape.length-1;d>=0;d--){
+        idx[d]++; if(idx[d]<shape[d]) break; idx[d]=0;
+      }
+    }
+    return out;
+  }
+
+  function doReshape(arg, strict){ // strict=true → view
+    const newshape = inferShape(parseInts(arg), prod(S.shape));
+    const ns = computeStride(S.shape, S.stride, newshape);
+    if(ns){
+      S.shape=newshape; S.stride=ns;
+      return {ok:true, shared:true,
+        msg:`<strong>零拷贝成功</strong>：<code>computeStride</code> 找到了可行 stride = <code>(${ns.join(',')})</code>。共享同一 storage（id 不变），只有 shape/stride 变了。`};
+    }
+    if(strict){
+      return {ok:false, err:true,
+        msg:`<strong>view 失败</strong>：当前布局非连续，<code>computeStride</code> 返回 <code>nullopt</code>，无法零拷贝。改用 <code>reshape</code>，或先 <code>contiguous()</code>。`};
+    }
+    // reshape fallback: copy
+    const vals = logicalValues();
+    S.storage = vals.slice(); S.storageId=++storageCounter;
+    S.shape=newshape; S.stride=contiguousStride(newshape); S.offset=0;
+    return {ok:true, shared:false,
+      msg:`<strong>无法零拷贝 → 自动 clone</strong>：把当前逻辑顺序拷进<strong>新 storage</strong>（id 变了）并重排成连续。这就是 reshape 比 view 省心、但可能悄悄拷贝的地方。`};
+  }
+
+  function doPermute(arg){
+    const dims = parseInts(arg);
+    if(dims.length!==S.shape.length) throw new Error(`需要 ${S.shape.length} 个维度序号`);
+    const sorted=[...dims].sort((a,b)=>a-b);
+    if(sorted.some((v,i)=>v!==i)) throw new Error(`必须是 0..${S.shape.length-1} 的一个排列`);
+    S.shape = dims.map(d=>S.shape[d]);
+    S.stride = dims.map(d=>S.stride[d]);
+    return {shared:true, msg:`<strong>只换维序</strong>：shape 与 stride 一起按 <code>(${dims.join(',')})</code> 重排，storage 不动（共享）。往往因此变<strong>非连续</strong>。`};
+  }
+
+  function doTranspose(i,j){
+    const n=S.shape.length;
+    if(i<0||j<0||i>=n||j>=n) throw new Error(`维度越界（0..${n-1}）`);
+    [S.shape[i],S.shape[j]]=[S.shape[j],S.shape[i]];
+    [S.stride[i],S.stride[j]]=[S.stride[j],S.stride[i]];
+    return {shared:true, msg:`<strong>交换第 ${i} 、${j} 维</strong>：等价于 permute 的特例，仅对调这两维的 shape/stride，storage 共享。`};
+  }
+
+  function doSqueeze(arg){
+    const before=S.shape.slice();
+    if(arg.trim()===''){
+      const keep=[];
+      S.shape.forEach((s,i)=>{if(s!==1)keep.push(i);});
+      const newShape=keep.map(i=>S.shape[i]);
+      const newStride=keep.map(i=>S.stride[i]);
+      S.shape=newShape; S.stride=newStride;
+    }else{
+      const d=Number(arg.trim());
+      if(d<0||d>=before.length) throw new Error(`维度越界`);
+      if(before[d]!==1){
+        return {shared:true, msg:`第 ${d} 维长度是 ${before[d]}（≠1），<strong>squeeze 不生效</strong>，shape 原样保留。`};
+      }
+      S.shape.splice(d,1); S.stride.splice(d,1);
+    }
+    return {shared:true, msg:`<strong>删掉长度为 1 的维</strong>：<code>(${before.join(',')})</code> → <code>(${S.shape.join(',')})</code>。数据没动，只是拆掉多余的"空括号"。`};
+  }
+
+  function doUnsqueeze(arg){
+    const d=Number(arg.trim());
+    const n=S.shape.length;
+    if(d<0||d>n) throw new Error(`dim 需在 0..${n}`);
+    const newStrideVal = d<S.stride.length ? S.stride[d] : 1;
+    const before=S.shape.slice();
+    S.shape.splice(d,0,1);
+    S.stride.splice(d,0,newStrideVal);
+    return {shared:true, msg:`<strong>插入一个长度 1 的维</strong>：<code>(${before.join(',')})</code> → <code>(${S.shape.join(',')})</code>。相当于多套一层括号，storage 共享、数据不变。`};
+  }
+
+  function doFlatten(){
+    return doReshape(String(prod(S.shape)), false);
+  }
+
+  function doContiguous(){
+    if(isContiguous(S.shape,S.stride)){
+      return {shared:true, msg:`当前已经<strong>连续</strong>，<code>contiguous()</code> 是空操作，直接返回自身（storage 不变）。`};
+    }
+    const vals=logicalValues();
+    S.storage=vals.slice(); S.storageId=++storageCounter;
+    S.stride=contiguousStride(S.shape); S.offset=0;
+    return {shared:false, msg:`<strong>非连续 → 拷贝</strong>：按当前逻辑顺序把数据搬进<strong>新 storage</strong>（id 变了）并重排成连续。之后就能安全 <code>view</code> 了。`};
+  }
+
+  // ---------- render helpers ----------
+  function fmtChain(){
+    const c=S.chain||'';
+    return c
+      .replace(/(reshape|view|permute|transpose|squeeze|unsqueeze|flatten|contiguous|t|arange)/g,'<span class="fn">$1</span>')
+      .replace(/^x/,'<span class="base">x</span>');
+  }
+
+  function renderMeta(){
+    const cont=isContiguous(S.shape,S.stride);
+    const grid=$('metaGrid');
+    grid.innerHTML='';
+    const items=[
+      ['shape', `(${S.shape.join(', ')})`, ''],
+      ['stride', `(${S.stride.join(', ')})`, ''],
+      ['numel', prod(S.shape), ''],
+      ['is_contiguous', cont?'True':'False', cont?'good':'bad'],
+      ['storage id', '#'+S.storageId, ''],
+      ['storage 长度', S.storage.length, ''],
+    ];
+    items.forEach(([k,v,cls])=>{
+      const d=document.createElement('div');d.className='meta';
+      d.innerHTML=`<div class="k">${k}</div><div class="v ${cls}">${v}</div>`;
+      grid.appendChild(d);
+    });
+    const es=new Array(S.shape.length).fill(1);
+    for(let i=S.shape.length-2;i>=0;i--) es[i]=es[i+1]*S.shape[i+1];
+    $('strideLine').innerHTML = `连续时期望 stride = <b>(${es.join(', ')})</b>　·　当前 = <b>(${S.stride.join(', ')})</b>　→　${isContiguous(S.shape,S.stride)?'相符（连续）':'不符（非连续）'}`;
+  }
+
+  // enumerate all "leading" index tuples for dims [0 .. n-3]
+  function leadingTuples(leadShape){
+    if(leadShape.length===0) return [[]];
+    const total=prod(leadShape);
+    const out=[];
+    const idx=new Array(leadShape.length).fill(0);
+    for(let c=0;c<total;c++){
+      out.push(idx.slice());
+      for(let d=leadShape.length-1;d>=0;d--){
+        idx[d]++; if(idx[d]<leadShape[d]) break; idx[d]=0;
+      }
+    }
+    return out;
+  }
+
+  function computeOffset(fullIdx){
+    let s=S.offset;
+    for(let d=0;d<fullIdx.length;d++) s+=fullIdx[d]*S.stride[d];
+    return s;
+  }
+
+  function makeReadoutText(fullIdx, sIdx){
+    const terms = fullIdx.map((v,d)=>`${v}×${S.stride[d]}`).join(' + ');
+    return `坐标 <span class="eq">(${fullIdx.join(',')})</span> → storage[ <span class="eq">${S.offset}${fullIdx.length?' + '+terms:''}</span> ] = storage[<span class="eq">${sIdx}</span>] = <span class="val">${S.storage[sIdx]}</span>`;
+  }
+
+  function setReadout(html){
+    const r=$('readout');
+    r.classList.remove('empty');
+    r.innerHTML=html;
+  }
+  function clearReadout(){
+    const r=$('readout');
+    r.classList.add('empty');
+    r.innerHTML='悬停任意格子，看它是怎么从 storage 里算出来的。';
+  }
+
+  function highlight(storageIdx,on){
+    document.querySelectorAll(`.cell[data-s="${storageIdx}"]`).forEach(e=>e.classList.toggle('hl',on));
+    document.querySelectorAll(`.scell[data-s="${storageIdx}"]`).forEach(e=>e.classList.toggle('hl',on));
+  }
+
+  function makeCell(fullIdx, sIdx, color, big){
+    const c=document.createElement('div');
+    c.className='cell'+(big?' scalar-cell':'');
+    c.style.background=color;
+    c.textContent=S.storage[sIdx];
+    c.dataset.s=sIdx;
+    c.addEventListener('mouseenter',()=>{highlight(sIdx,true); setReadout(makeReadoutText(fullIdx,sIdx));});
+    c.addEventListener('mouseleave',()=>{highlight(sIdx,false); clearReadout();});
+    return c;
+  }
+
+  function renderView(){
+    const box=$('viewBox');
+    box.innerHTML='';
+    const shape=S.shape;
+
+    if(shape.length===0){
+      const gallery=document.createElement('div'); gallery.className='slice-gallery';
+      gallery.appendChild(makeCell([], S.offset, PALETTE[0], true));
+      box.appendChild(gallery);
+      return;
+    }
+    if(shape.length===1){
+      const gallery=document.createElement('div'); gallery.className='slice-gallery';
+      const slice=document.createElement('div'); slice.className='slice';
+      slice.innerHTML=`<div class="slice-label">dim0 · size ${shape[0]} · stride ${S.stride[0]}</div>`;
+      const colHeaderRow=document.createElement('div'); colHeaderRow.className='col-header-row';
+      for(let i=0;i<shape[0];i++){const h=document.createElement('div');h.className='col-header';h.textContent=i;colHeaderRow.appendChild(h);}
+      slice.appendChild(colHeaderRow);
+      const rowWrap=document.createElement('div'); rowWrap.className='cellrow';
+      for(let i=0;i<shape[0];i++){
+        const sIdx=computeOffset([i]);
+        rowWrap.appendChild(makeCell([i], sIdx, PALETTE[0]));
+      }
+      slice.appendChild(rowWrap);
+      gallery.appendChild(slice);
+      box.appendChild(gallery);
+      return;
+    }
+
+    // >=2D: leading dims are everything except last two
+    const leadShape = shape.slice(0, -2);
+    const rows = shape[shape.length-2];
+    const cols = shape[shape.length-1];
+    const rowStride = S.stride[shape.length-2];
+    const colStride = S.stride[shape.length-1];
+    const tuples = leadingTuples(leadShape);
+
+    const gallery=document.createElement('div'); gallery.className='slice-gallery';
+    let colorCounter=0;
+
+    tuples.forEach(lead=>{
+      const slice=document.createElement('div'); slice.className='slice';
+      const leadLabel = lead.length ? `(${lead.map((v,i)=>`d${i}=${v}`).join(',')}) · ` : '';
+      slice.innerHTML=`<div class="slice-label">${leadLabel}size ${rows}×${cols} · stride ${rowStride},${colStride}</div>`;
+
+      const colHeaderRow=document.createElement('div'); colHeaderRow.className='col-header-row';
+      for(let c=0;c<cols;c++){const h=document.createElement('div');h.className='col-header';h.textContent=c;colHeaderRow.appendChild(h);}
+      slice.appendChild(colHeaderRow);
+
+      const body=document.createElement('div');
+      for(let r=0;r<rows;r++){
+        const color = PALETTE[colorCounter % PALETTE.length]; colorCounter++;
+        const bodyRow=document.createElement('div'); bodyRow.className='body-row';
+        const rh=document.createElement('div'); rh.className='row-header'; rh.textContent=r; bodyRow.appendChild(rh);
+        const cellrow=document.createElement('div'); cellrow.className='cellrow';
+        for(let c=0;c<cols;c++){
+          const fullIdx=[...lead, r, c];
+          const sIdx=computeOffset(fullIdx);
+          cellrow.appendChild(makeCell(fullIdx, sIdx, color));
+        }
+        bodyRow.appendChild(cellrow);
+        body.appendChild(bodyRow);
+      }
+      slice.appendChild(body);
+      gallery.appendChild(slice);
+    });
+    box.appendChild(gallery);
+  }
+
+  function renderStorage(){
+    const strip=$('storageStrip');strip.innerHTML='';
+    const colorOf = new Map();
+    const shape=S.shape;
+    if(shape.length===0){
+      colorOf.set(S.offset, PALETTE[0]);
+    } else if(shape.length===1){
+      for(let i=0;i<shape[0];i++) colorOf.set(computeOffset([i]), PALETTE[0]);
+    } else {
+      const leadShape=shape.slice(0,-2), rows=shape[shape.length-2], cols=shape[shape.length-1];
+      const tuples=leadingTuples(leadShape);
+      let colorCounter=0;
+      tuples.forEach(lead=>{
+        for(let r=0;r<rows;r++){
+          const color=PALETTE[colorCounter%PALETTE.length]; colorCounter++;
+          for(let c=0;c<cols;c++) colorOf.set(computeOffset([...lead,r,c]), color);
+        }
+      });
+    }
+    S.storage.forEach((v,i)=>{
+      const c=document.createElement('div');
+      const used=colorOf.has(i);
+      c.className='scell'+(used?'':' unused');
+      c.dataset.s=i;
+      if(used) c.style.background=colorOf.get(i);
+      c.innerHTML=`<span class="val">${v}</span><span class="idx">[${i}]</span>`;
+      strip.appendChild(c);
+    });
+  }
+
+  function renderAll(){
+    $('chain').innerHTML=fmtChain();
+    renderMeta();
+    renderView();
+    renderStorage();
+    clearReadout();
+  }
+
+  function setExplain(msg, isErr){
+    const e=$('explain');
+    e.className='explain'+(isErr?' err':'');
+    e.innerHTML=msg;
+  }
+
+  // ---------- wiring ----------
+  function applyOp(op){
+    if(!S){setExplain('请先创建一个 tensor。',true);return;}
+    try{
+      let r, tag;
+      switch(op){
+        case 'reshape': r=doReshape($('reshapeArg').value,false); tag=`.reshape(${$('reshapeArg').value})`; break;
+        case 'view':    r=doReshape($('viewArg').value,true);     tag=`.view(${$('viewArg').value})`; break;
+        case 'permute': r=doPermute($('permuteArg').value);        tag=`.permute(${$('permuteArg').value})`; break;
+        case 'transpose':{const [i,j]=parseInts($('transposeArg').value); r=doTranspose(i,j); tag=`.transpose(${i},${j})`;break;}
+        case 't':{ if(S.shape.length>2)throw new Error('t() 仅支持 ≤2 维'); if(S.shape.length===2){r=doTranspose(0,1);}else{r={shared:true,msg:'≤1 维，t() 原样返回。'};} tag='.t()';break;}
+        case 'squeeze': r=doSqueeze($('squeezeArg').value); tag=`.squeeze(${$('squeezeArg').value})`; break;
+        case 'unsqueeze': r=doUnsqueeze($('unsqueezeArg').value); tag=`.unsqueeze(${$('unsqueezeArg').value})`; break;
+        case 'flatten': r=doFlatten(); tag='.flatten()'; break;
+        case 'contiguous': r=doContiguous(); tag='.contiguous()'; break;
+      }
+      if(r.ok===false){ setExplain(r.msg,true); return; }
+      S.chain=(S.chain||'x')+tag;
+      let badge = r.shared===true ? ' <span class="badge share">共享 storage</span>'
+                : r.shared===false ? ' <span class="badge copy">新 storage · 已拷贝</span>' : '';
+      setExplain(r.msg+badge, false);
+      renderAll();
+    }catch(err){
+      setExplain('<strong>出错：</strong>'+err.message, true);
+    }
+  }
+
+  $('createBtn').addEventListener('click',()=>{
+    try{
+      const shape=parseInts($('initShape').value);
+      if(shape.length===0||shape.some(x=>x<=0)) throw new Error('shape 必须是正整数，逗号分隔');
+      if(prod(shape)>96) throw new Error('太大了，元素请 ≤ 96 以便展示');
+      const r=create(shape);
+      S.chain=r.chain;
+      setExplain(r.msg,false);
+      renderAll();
+    }catch(e){setExplain('<strong>出错：</strong>'+e.message,true);}
+  });
+
+  $('resetBtn').addEventListener('click',()=>{$('initShape').value='2,3,4';$('createBtn').click();});
+
+  document.querySelectorAll('[data-op]').forEach(b=>{
+    b.addEventListener('click',()=>applyOp(b.dataset.op));
+  });
+
+  // init
+  $('createBtn').click();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="交互式学习 PyTorch Tensor 的设备拷贝、dtype、广播与 shape 变化">
+<title>Tensor Atlas · PyTorch 张量地图</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap');
+
+:root {
+  --ink:#172234; --muted:#667085; --paper:#f4f1ea; --card:#fffdf8;
+  --line:#d8d2c5; --blue:#2864dc; --blue2:#dfeaff; --orange:#f26b38;
+  --orange2:#ffe5d8; --green:#138a68; --green2:#d9f3e9; --purple:#7d55c7;
+  --purple2:#eee6ff; --yellow:#f4c84a; --shadow:0 18px 50px rgba(41,50,65,.10);
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,sans-serif; line-height:1.65;
+  background-image:radial-gradient(#c6c0b4 0.7px,transparent .7px);
+  background-size:18px 18px; overflow-x:hidden;
+}
+button,input { font:inherit; }
+button { color:inherit; }
+.shell { max-width:1180px; margin:auto; padding:0 24px; }
+.nav {
+  position:sticky; top:0; z-index:20; height:66px; display:flex; align-items:center;
+  background:rgba(244,241,234,.9); backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(216,210,197,.75);
+}
+.nav-inner { width:100%; max-width:1180px; margin:auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:-.03em; }
+.brand-mark { width:30px; height:30px; border-radius:9px; background:var(--ink); display:grid; place-items:center; color:white; font-family:"DM Mono"; font-size:13px; transform:rotate(-4deg); }
+.nav-links { display:flex; gap:6px; }
+.nav-links a { text-decoration:none; color:var(--muted); font-size:13px; font-weight:700; padding:7px 11px; border-radius:99px; }
+.nav-links a:hover { background:white; color:var(--ink); }
+
+.hero { min-height:620px; padding:82px 0 64px; display:grid; grid-template-columns:1.08fr .92fr; gap:60px; align-items:center; }
+.eyebrow { color:var(--blue); font-family:"DM Mono"; text-transform:uppercase; font-weight:500; font-size:13px; letter-spacing:.12em; }
+h1 { margin:16px 0 24px; font-size:clamp(48px,7vw,82px); letter-spacing:-.065em; line-height:.96; max-width:700px; }
+h1 em { font-style:normal; color:var(--orange); }
+.hero-copy { font-size:18px; color:var(--muted); max-width:580px; }
+.hero-actions { display:flex; gap:12px; margin-top:30px; flex-wrap:wrap; }
+.btn { border:1px solid var(--ink); border-radius:11px; padding:11px 17px; background:transparent; cursor:pointer; font-weight:700; text-decoration:none; transition:.2s; }
+.btn.primary { background:var(--ink); color:white; box-shadow:4px 4px 0 var(--orange); }
+.btn:hover { transform:translateY(-2px); }
+.hero-visual { position:relative; min-height:420px; }
+.orbit { width:390px; height:390px; border:1px dashed #a9a296; border-radius:50%; position:absolute; inset:15px 0 0 30px; animation:spin 28s linear infinite; }
+.orbit:before,.orbit:after { content:""; position:absolute; width:15px; height:15px; border-radius:50%; background:var(--blue); top:28px; left:58px; box-shadow:0 0 0 7px var(--blue2); }
+.orbit:after { background:var(--orange); top:auto; left:auto; right:42px; bottom:40px; box-shadow:0 0 0 7px var(--orange2); }
+@keyframes spin { to { transform:rotate(360deg); } }
+.tensor-card { position:absolute; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:20px; padding:22px; }
+.tensor-main { width:290px; left:76px; top:66px; transform:rotate(-3deg); }
+.tensor-main .matrix { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:18px; }
+.matrix span { aspect-ratio:1.15; border-radius:8px; display:grid; place-items:center; background:var(--blue2); color:var(--blue); font:500 15px "DM Mono"; }
+.chip { display:inline-flex; border-radius:99px; padding:4px 9px; background:var(--ink); color:white; font:12px "DM Mono"; }
+.mini { font:12px "DM Mono"; color:var(--muted); }
+.float-a { right:0; top:26px; animation:bob 4s ease-in-out infinite; }
+.float-b { left:10px; bottom:25px; animation:bob 4s 1s ease-in-out infinite; }
+.float-c { right:22px; bottom:10px; animation:bob 4s 2s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(-10px) rotate(2deg); } }
+
+.chapter { padding:86px 0; border-top:1px solid var(--line); }
+.chapter-head { display:grid; grid-template-columns:110px 1fr 1fr; gap:28px; align-items:start; margin-bottom:40px; }
+.number { font:500 14px "DM Mono"; color:var(--muted); }
+.chapter h2 { font-size:clamp(34px,5vw,55px); letter-spacing:-.055em; line-height:1.05; margin:0; }
+.chapter-intro { color:var(--muted); margin:3px 0 0; max-width:460px; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:25px; box-shadow:0 7px 20px rgba(41,50,65,.04); }
+.panel h3 { margin:0 0 6px; font-size:18px; }
+.panel-sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+code,.code { font-family:"DM Mono",monospace; }
+.code { background:#172234; color:#dfeaff; border-radius:13px; padding:18px; font-size:13px; overflow:auto; line-height:1.8; white-space:pre; }
+.code .c { color:#7f91a8; } .code .k { color:#ff9d7a; } .code .v { color:#85d9bf; }
+.callout { display:flex; gap:12px; background:var(--orange2); border-left:4px solid var(--orange); padding:14px 16px; border-radius:4px 12px 12px 4px; font-size:14px; margin-top:16px; }
+.callout strong { white-space:nowrap; }
+
+/* transfer */
+.device-stage { height:210px; position:relative; display:flex; align-items:center; justify-content:space-between; padding:20px 5px; }
+.device { width:128px; height:130px; border:2px solid var(--ink); border-radius:18px; display:grid; place-items:center; text-align:center; background:white; box-shadow:5px 5px 0 var(--line); }
+.device .icon { font-size:37px; line-height:1; }
+.device small { display:block; font:11px "DM Mono"; color:var(--muted); margin-top:7px; }
+.bus { position:absolute; height:5px; background:#c8c3b8; left:133px; right:133px; top:104px; border-radius:9px; }
+.packet { position:absolute; width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:var(--blue); color:white; font:10px "DM Mono"; left:126px; top:87px; opacity:0; box-shadow:0 6px 14px rgba(40,100,220,.35); }
+.packet.go { animation:transfer 1.15s ease-in-out forwards; }
+@keyframes transfer { 0%{opacity:0;left:126px;transform:scale(.6)} 15%{opacity:1;transform:scale(1)} 85%{opacity:1} 100%{opacity:0;left:calc(100% - 164px);transform:scale(.6)} }
+.controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.segmented { display:flex; padding:3px; background:#ebe7de; border-radius:10px; }
+.segmented button { border:0; background:transparent; padding:7px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700; }
+.segmented button.active { background:white; box-shadow:0 2px 7px rgba(0,0,0,.08); }
+.status { font:12px "DM Mono"; color:var(--green); margin-left:auto; }
+
+/* dtype */
+.dtype-list { display:grid; gap:9px; }
+.dtype-row { display:grid; grid-template-columns:100px 1fr 58px; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:11px; cursor:pointer; transition:.18s; }
+.dtype-row:hover,.dtype-row.active { border-color:var(--blue); background:var(--blue2); }
+.dtype-row code { font-size:12px; font-weight:500; }
+.bar-bg { height:8px; border-radius:99px; background:#e6e2da; overflow:hidden; }
+.bar-fill { height:100%; background:var(--blue); border-radius:99px; }
+.dtype-row span:last-child { text-align:right; font:12px "DM Mono"; color:var(--muted); }
+.memory-result { margin-top:18px; padding:18px; border-radius:14px; background:var(--green2); }
+.memory-big { font:500 31px "DM Mono"; color:var(--green); }
+.range-wrap { display:grid; grid-template-columns:1fr 90px; gap:13px; align-items:center; margin-top:14px; }
+input[type=range] { accent-color:var(--green); width:100%; }
+.range-value { font:12px "DM Mono"; padding:7px; background:white; border:1px solid var(--line); border-radius:7px; text-align:center; }
+
+/* broadcast */
+.shape-inputs { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+.input-group label { display:block; color:var(--muted); font-size:12px; font-weight:700; margin-bottom:5px; }
+.shape-field { width:150px; border:1px solid var(--line); border-radius:9px; background:white; padding:9px 11px; font-family:"DM Mono"; outline:none; }
+.shape-field:focus { border-color:var(--purple); box-shadow:0 0 0 3px var(--purple2); }
+.times { font-size:22px; padding-bottom:5px; color:var(--muted); }
+.broadcast-result { margin-top:19px; min-height:126px; border-radius:14px; background:var(--purple2); padding:17px; }
+.result-shape { font:500 28px "DM Mono"; color:var(--purple); }
+.dim-checks { display:flex; gap:7px; margin-top:12px; flex-wrap:wrap; }
+.dim-pill { background:white; border:1px solid #d4c8ef; border-radius:8px; padding:5px 8px; font:11px "DM Mono"; }
+.dim-pill.bad { color:#c23b3b; border-color:#efb7b7; background:#fff2f2; }
+.rule-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:18px; }
+.rule { border:1px dashed var(--line); border-radius:10px; padding:12px; text-align:center; font-size:13px; }
+.rule b { display:block; font:500 19px "DM Mono"; color:var(--purple); }
+
+/* shape */
+.shape-lab { display:grid; grid-template-columns:1.05fr .95fr; gap:20px; }
+.tensor-viz { min-height:305px; display:grid; place-items:center; perspective:900px; }
+.cube-grid { display:grid; grid-template-columns:repeat(var(--cols),44px); gap:5px; transform:rotateX(5deg) rotateY(-8deg); transition:.4s; }
+.cube-cell { width:44px; height:44px; border:1px solid var(--blue); background:var(--blue2); color:var(--blue); border-radius:7px; display:grid; place-items:center; font:12px "DM Mono"; box-shadow:3px 3px 0 rgba(40,100,220,.18); }
+.shape-label { text-align:center; font:500 17px "DM Mono"; color:var(--blue); }
+.op-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.op { border:1px solid var(--line); background:white; border-radius:10px; padding:10px; text-align:left; cursor:pointer; }
+.op:hover,.op.active { border-color:var(--blue); background:var(--blue2); }
+.op code { display:block; font-size:12px; font-weight:500; }
+.op small { color:var(--muted); }
+.explain { margin-top:15px; background:#f1eee7; border-radius:11px; padding:13px; font-size:13px; color:var(--muted); }
+
+.summary { background:var(--ink); color:white; margin-top:70px; border-radius:26px 26px 0 0; padding:55px; }
+.summary h2 { font-size:40px; margin:0 0 28px; letter-spacing:-.045em; }
+.cheats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.cheat { border-top:2px solid var(--yellow); padding-top:13px; }
+.cheat b { display:block; color:var(--yellow); margin-bottom:8px; }
+.cheat code { display:block; color:#c9d5e8; font-size:11px; line-height:1.8; }
+footer { background:var(--ink); color:#8997aa; text-align:center; padding:35px; font-size:12px; font-family:"DM Mono"; }
+.reveal { opacity:0; transform:translateY(18px); transition:.6s; }
+.reveal.visible { opacity:1; transform:none; }
+
+@media(max-width:800px) {
+  .nav-links { display:none; }
+  .hero { grid-template-columns:1fr; padding-top:55px; gap:20px; }
+  .hero-visual { transform:scale(.82); transform-origin:left top; margin-bottom:-60px; }
+  .chapter-head { grid-template-columns:50px 1fr; }
+  .chapter-intro { grid-column:2; }
+  .grid-2,.shape-lab { grid-template-columns:1fr; }
+  .cheats { grid-template-columns:1fr 1fr; }
+  .summary { padding:35px 24px; }
+}
+@media(max-width:500px) {
+  .shell { padding:0 16px; }
+  .hero-visual { transform:scale(.7); margin-bottom:-110px; }
+  .chapter { padding:60px 0; }
+  .chapter-head { display:block; }
+  .number { margin-bottom:10px; display:block; }
+  .chapter-intro { margin-top:15px; }
+  .panel { padding:18px; }
+  .device { width:105px; }
+  .bus { left:105px; right:105px; }
+  .packet { left:100px; }
+  .cheats { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand"><span class="brand-mark">T[]</span> Tensor Atlas</div>
+    <div class="nav-links">
+      <a href="#device">设备拷贝</a><a href="#dtype">dtype</a>
+      <a href="#broadcast">广播</a><a href="#shape">Shape</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section class="hero shell">
+    <div>
+      <div class="eyebrow">PyTorch · Interactive Field Guide</div>
+      <h1>看懂 Tensor 的<br><em>四次变身</em></h1>
+      <p class="hero-copy">它在哪里、用什么精度、如何自动对齐、怎样改变形状——用一张可交互的地图，建立 PyTorch 张量的完整心智模型。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#device">开始探索 →</a>
+        <a class="btn" href="#cheatsheet">速查清单</a>
+      </div>
+    </div>
+    <div class="hero-visual" aria-label="Tensor 信息卡示意图">
+      <div class="orbit"></div>
+      <div class="tensor-card tensor-main">
+        <span class="chip">tensor</span>
+        <div class="matrix"><span>1.2</span><span>0.7</span><span>3.1</span><span>2.4</span><span>5.0</span><span>1.8</span></div>
+        <p class="mini">shape=(2, 3) · float32 · cuda:0</p>
+      </div>
+      <div class="tensor-card float-a"><b>device</b><div class="mini">cuda:0</div></div>
+      <div class="tensor-card float-b"><b>dtype</b><div class="mini">float32</div></div>
+      <div class="tensor-card float-c"><b>shape</b><div class="mini">(2, 3)</div></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="device">
+    <div class="shell">
+      <div class="chapter-head reveal">
+        <span class="number">01 / 04</span>
+        <h2>CPU ↔ GPU<br>不是“移动”</h2>
+        <p class="chapter-intro">更准确的理解是：在目标设备上分配新存储，再把数据复制过去。原 Tensor 通常仍然存在，因此要接住返回值。</p>
+      </div>
+      <div class="grid-2">
+        <article class="panel reveal">
+          <h3>拷贝实验台</h3>
+          <p class="panel-sub">选择方向，观察 Tensor 穿过 PCIe 总线。</p>
+          <div class="device-stage">
+            <div class="device"><div><div class="icon">🧠</div><b>CPU</b><small>主内存 RAM</small></div></div>
+            <div class="bus"></div><div class="packet" id="packet">T[]</div>
+            <div class="device"><div><div class="icon">⚡</div><b>GPU</b><small>显存 VRAM</small></div></div>
+          </div>
+          <div class="controls">
+            <div class="segmented">
+              <button class="active" data-dir="to">CPU → GPU</button>
+              <button data-dir="from">GPU → CPU</button>
+            </div>
+            <button class="btn" id="copyBtn">执行拷贝</button>
+            <span class="status" id="copyStatus">READY</span>
+          </div>
+        </article>
+        <article class="panel reveal">
+          <h3>最稳妥的写法</h3>
+          <p class="panel-sub">让模型与数据始终来自同一个 <code>device</code> 变量。</p>
+          <div class="code"><span class="v">device</span> = torch.device(<span class="k">"cuda"</span> <span class="k">if</span> torch.cuda.is_available() <span class="k">else</span> <span class="k">"cpu"</span>)
+
+model = model.to(device)
+x = x.to(device)
+
+<span class="c"># GPU tensor 不能直接转 NumPy</span>
+arr = x.detach().cpu().numpy()</div>
+          <div class="callout"><strong>注意</strong><span><code>x.to(device)</code> 不会原地修改 <code>x</code>；应写成 <code>x = x.to(device)</code>。</span></div>
+          <div class="callout" style="background:var(--blue2);border-color:var(--blue)"><strong>加速</strong><span>DataLoader 使用 <code>pin_memory=True</code> 后，配合 <code>non_blocking=True</code> 才有机会让 H2D 拷贝与计算异步重叠。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="dtype">
+    <div class="shell">
+      <div class="chapter-head reveal">
+        <span class="number">02 / 04</span>
+        <h2>dtype 决定<br>精度与成本</h2>
+        <p class="chapter-intro">同样数量的元素，类型不同，显存、速度和数值范围也不同。训练默认常见 <code>float32</code>，混合精度常用 <code>float16</code> 或 <code>bfloat16</code>。</p>
+      </div>
+      <div class="grid-2">
+        <article class="panel reveal">
+          <h3>每个元素有多重？</h3>
+          <p class="panel-sub">点击类型，计算一个 Tensor 的理论存储量。</p>
+          <div class="dtype-list" id="dtypeList">
+            <div class="dtype-row active" data-name="float32" data-bytes="4"><code>float32</code><div class="bar-bg"><div class="bar-fill" style="width:50%"></div></div><span>4 B</span></div>
+            <div class="dtype-row" data-name="float16" data-bytes="2"><code>float16</code><div class="bar-bg"><div class="bar-fill" style="width:25%"></div></div><span>2 B</span></div>
+            <div class="dtype-row" data-name="bfloat16" data-bytes="2"><code>bfloat16</code><div class="bar-bg"><div class="bar-fill" style="width:25%"></div></div><span>2 B</span></div>
+            <div class="dtype-row" data-name="float64" data-bytes="8"><code>float64</code><div class="bar-bg"><div class="bar-fill" style="width:100%"></div></div><span>8 B</span></div>
+            <div class="dtype-row" data-name="int64" data-bytes="8"><code>int64</code><div class="bar-bg"><div class="bar-fill" style="width:100%"></div></div><span>8 B</span></div>
+            <div class="dtype-row" data-name="bool" data-bytes="1"><code>bool</code><div class="bar-bg"><div class="bar-fill" style="width:12.5%"></div></div><span>1 B</span></div>
+          </div>
+        </article>
+        <article class="panel reveal">
+          <h3>显存估算器</h3>
+          <p class="panel-sub">元素数量（不含梯度、优化器状态与临时激活）。</p>
+          <div class="range-wrap">
+            <input type="range" id="elementRange" min="1" max="100" value="25">
+            <div class="range-value" id="elementCount">25 M</div>
+          </div>
+          <div class="memory-result">
+            <div class="mini" id="memoryFormula">25M × 4 bytes</div>
+            <div class="memory-big" id="memoryResult">95.37 MiB</div>
+            <div class="mini">当前类型：<span id="dtypeName">float32</span></div>
+          </div>
+          <div class="code" style="margin-top:18px">x = x.to(torch.float16)
+x = x.half()       <span class="c"># 同上</span>
+x = x.float()      <span class="c"># → float32</span>
+
+<span class="c"># 同时换设备与类型</span>
+x = x.to(device=<span class="k">"cuda"</span>, dtype=torch.float16)</div>
+          <div class="callout"><strong>陷阱</strong><span>分类任务的标签通常必须是 <code>torch.long</code>（int64）；输入和模型参数的浮点 dtype 也应匹配。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="broadcast">
+    <div class="shell">
+      <div class="chapter-head reveal">
+        <span class="number">03 / 04</span>
+        <h2>广播：从右<br>向左对齐</h2>
+        <p class="chapter-intro">两个 shape 从最后一维开始比较：每对维度必须相等，或其中一个为 1，或其中一个不存在。否则无法广播。</p>
+      </div>
+      <div class="grid-2">
+        <article class="panel reveal">
+          <h3>广播检查器</h3>
+          <p class="panel-sub">输入逗号分隔的 shape，马上验证。</p>
+          <div class="shape-inputs">
+            <div class="input-group"><label>Tensor A</label><input class="shape-field" id="shapeA" value="32, 1, 128"></div>
+            <span class="times">×</span>
+            <div class="input-group"><label>Tensor B</label><input class="shape-field" id="shapeB" value="1, 64, 1"></div>
+          </div>
+          <div class="broadcast-result" id="broadcastResult"></div>
+          <div class="rule-strip">
+            <div class="rule"><b>n = n</b>直接匹配</div>
+            <div class="rule"><b>1 → n</b>虚拟扩展</div>
+            <div class="rule"><b>∅ → 1</b>补前导维</div>
+          </div>
+        </article>
+        <article class="panel reveal">
+          <h3>经典场景：给每列加偏置</h3>
+          <p class="panel-sub"><code>(batch, features) + (features,)</code></p>
+          <div class="code">x = torch.randn(<span class="v">32</span>, <span class="v">128</span>)
+bias = torch.randn(<span class="v">128</span>)
+
+y = x + bias
+<span class="c"># (32, 128) + (128,)</span>
+<span class="c">#             ↓ 补成 (1, 128)</span>
+<span class="c"># 结果 shape: (32, 128)</span></div>
+          <div class="callout" style="background:var(--purple2);border-color:var(--purple)"><strong>心智模型</strong><span>广播通常不会真的复制数据；它像创建步长为 0 的“视图”。但后续运算的输出仍会占实际内存。</span></div>
+          <div class="callout"><strong>高频 Bug</strong><span><code>(N,)</code> 与 <code>(N,1)</code> 相加会得到 <code>(N,N)</code>，而不是 <code>(N,)</code>。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="shape">
+    <div class="shell">
+      <div class="chapter-head reveal">
+        <span class="number">04 / 04</span>
+        <h2>Shape 变化<br>不都一样</h2>
+        <p class="chapter-intro"><code>reshape</code> 重组维度，<code>unsqueeze</code> 插入长度为 1 的维，<code>permute</code> 调换轴。它们看似都“变形”，语义却完全不同。</p>
+      </div>
+      <div class="shape-lab">
+        <article class="panel reveal">
+          <h3>Tensor 变形台</h3>
+          <p class="panel-sub">从一个 <code>(2, 3)</code> Tensor 出发。</p>
+          <div class="tensor-viz">
+            <div>
+              <div class="cube-grid" id="cubeGrid" style="--cols:3"></div>
+              <div class="shape-label" id="shapeLabel">shape = (2, 3)</div>
+            </div>
+          </div>
+        </article>
+        <article class="panel reveal">
+          <h3>选择操作</h3>
+          <p class="panel-sub">观察 shape 与数据布局语义。</p>
+          <div class="op-grid" id="opGrid">
+            <button class="op active" data-op="base"><code>x</code><small>原始 (2,3)</small></button>
+            <button class="op" data-op="reshape"><code>reshape(3,2)</code><small>重新分组</small></button>
+            <button class="op" data-op="flatten"><code>flatten()</code><small>压成一维</small></button>
+            <button class="op" data-op="unsqueeze"><code>unsqueeze(0)</code><small>增加 batch 维</small></button>
+            <button class="op" data-op="transpose"><code>transpose(0,1)</code><small>交换两个轴</small></button>
+            <button class="op" data-op="squeeze"><code>squeeze()</code><small>删除 size=1 维</small></button>
+          </div>
+          <div class="explain" id="shapeExplain">原始数据有 6 个元素，按 2 行 3 列组织。</div>
+          <div class="callout"><strong>连续性</strong><span><code>permute/transpose</code> 常产生非连续视图；此时 <code>view()</code> 可能报错。可用 <code>reshape()</code>，或先 <code>contiguous().view(...)</code>。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="summary shell" id="cheatsheet">
+    <h2>一屏记住四件事</h2>
+    <div class="cheats">
+      <div class="cheat"><b>设备</b><code>x = x.to(device)<br>model.to(device)<br>x.cpu() / x.cuda()</code></div>
+      <div class="cheat"><b>类型</b><code>x.dtype<br>x.float() / x.half()<br>x.to(torch.float32)</code></div>
+      <div class="cheat"><b>广播</b><code>从右向左<br>相等 / 有一个是 1<br>缺失维视作 1</code></div>
+      <div class="cheat"><b>形状</b><code>x.shape / x.ndim<br>reshape / flatten<br>squeeze / permute</code></div>
+    </div>
+  </section>
+</main>
+<footer>Tensor Atlas · built for understanding, not memorizing</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+// Scroll reveal
+const observer = new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting) e.target.classList.add('visible');
+}), {threshold:.12});
+$$('.reveal').forEach(el => observer.observe(el));
+
+// Device transfer
+let direction = 'to';
+$$('[data-dir]').forEach(btn => btn.addEventListener('click', () => {
+  $$('[data-dir]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); direction = btn.dataset.dir;
+}));
+$('#copyBtn').addEventListener('click', () => {
+  const p = $('#packet'), status = $('#copyStatus');
+  p.classList.remove('go'); void p.offsetWidth;
+  p.style.transform = direction === 'from' ? 'scaleX(-1)' : '';
+  if (direction === 'from') {
+    p.style.animationDirection = 'reverse';
+  } else p.style.animationDirection = 'normal';
+  status.textContent = 'COPYING…'; p.classList.add('go');
+  setTimeout(() => status.textContent = direction === 'to' ? 'ON CUDA:0 ✓' : 'ON CPU ✓', 1150);
+});
+
+// dtype calculator
+let bytes = 4, dtype = 'float32';
+function updateMemory() {
+  const millions = +$('#elementRange').value;
+  const mib = millions * 1e6 * bytes / 1024 / 1024;
+  $('#elementCount').textContent = `${millions} M`;
+  $('#memoryFormula').textContent = `${millions}M × ${bytes} byte${bytes > 1 ? 's' : ''}`;
+  $('#memoryResult').textContent = mib >= 1024 ? `${(mib/1024).toFixed(2)} GiB` : `${mib.toFixed(2)} MiB`;
+  $('#dtypeName').textContent = dtype;
+}
+$$('.dtype-row').forEach(row => row.addEventListener('click', () => {
+  $$('.dtype-row').forEach(r => r.classList.remove('active')); row.classList.add('active');
+  bytes = +row.dataset.bytes; dtype = row.dataset.name; updateMemory();
+}));
+$('#elementRange').addEventListener('input', updateMemory);
+
+// Broadcasting checker
+function parseShape(value) {
+  const clean = value.replace(/[()[\]\s]/g,'');
+  if (!clean) return [];
+  const parts = clean.split(',').filter(Boolean).map(Number);
+  return parts.every(n => Number.isInteger(n) && n > 0) ? parts : null;
+}
+function checkBroadcast() {
+  const a = parseShape($('#shapeA').value), b = parseShape($('#shapeB').value), box = $('#broadcastResult');
+  if (!a || !b || !a.length || !b.length) {
+    box.innerHTML = '<b style="color:#c23b3b">请输入正整数维度，例如 32, 1, 128</b>'; return;
+  }
+  const len = Math.max(a.length,b.length), aa = Array(len-a.length).fill(1).concat(a), bb = Array(len-b.length).fill(1).concat(b);
+  let ok = true, out = [], checks = [];
+  for (let i=0;i<len;i++) {
+    const valid = aa[i] === bb[i] || aa[i] === 1 || bb[i] === 1;
+    ok &&= valid; out.push(Math.max(aa[i],bb[i]));
+    checks.push(`<span class="dim-pill ${valid?'':'bad'}">${aa[i]} ↔ ${bb[i]} ${valid?'✓':'✕'}</span>`);
+  }
+  box.innerHTML = ok
+    ? `<div class="mini">可以广播 · OUTPUT SHAPE</div><div class="result-shape">(${out.join(', ')})</div><div class="dim-checks">${checks.join('')}</div>`
+    : `<div class="mini" style="color:#c23b3b">无法广播 · DIMENSION MISMATCH</div><div class="result-shape" style="color:#c23b3b">RuntimeError</div><div class="dim-checks">${checks.join('')}</div>`;
+}
+['shapeA','shapeB'].forEach(id => $('#'+id).addEventListener('input',checkBroadcast));
+checkBroadcast();
+
+// Shape visualizer
+const values = [0,1,2,3,4,5];
+const configs = {
+  base:{cols:3,label:'shape = (2, 3)',text:'原始数据有 6 个元素，按 2 行 3 列组织。'},
+  reshape:{cols:2,label:'shape = (3, 2)',text:'元素总数必须保持为 6；读取顺序不变，只重新划分维度。'},
+  flatten:{cols:6,label:'shape = (6,)',text:'从 start_dim 到 end_dim 的轴被合并；默认把所有轴压成一维。'},
+  unsqueeze:{cols:3,label:'shape = (1, 2, 3)',text:'在 dim=0 插入一个长度为 1 的轴，常用于添加 batch 维；不新增元素。'},
+  transpose:{cols:2,label:'shape = (3, 2)',text:'交换第 0、1 轴。注意：元素的逻辑顺序也随轴变化，通常得到非连续视图。',order:[0,3,1,4,2,5]},
+  squeeze:{cols:3,label:'shape = (2, 3)',text:'原 Tensor 没有长度为 1 的维，所以 squeeze() 在这里不会改变 shape。'}
+};
+function renderShape(op) {
+  const c = configs[op], grid = $('#cubeGrid'), order = c.order || values;
+  grid.style.setProperty('--cols',c.cols);
+  grid.innerHTML = order.map(v => `<span class="cube-cell">${v}</span>`).join('');
+  $('#shapeLabel').textContent = c.label; $('#shapeExplain').textContent = c.text;
+}
+$$('.op').forEach(btn => btn.addEventListener('click', () => {
+  $$('.op').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderShape(btn.dataset.op);
+}));
+renderShape('base');
+</script>
+</body>
+</html>

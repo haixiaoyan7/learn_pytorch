@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyTorch 中级工程师学习计划</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap');
+:root {
+  --ink:#172234; --muted:#667085; --paper:#f7f4ee; --card:#fffdf8;
+  --line:#d8d2c5; --blue:#2864dc; --orange:#f26b38; --green:#138a68;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; color:var(--ink); font-family:"Noto Sans SC",system-ui,sans-serif;
+  background:var(--paper); line-height:1.65;
+  background-image:radial-gradient(#c9c3b7 .7px, transparent .7px);
+  background-size:18px 18px;
+}
+.shell { max-width:1100px; margin:auto; padding:40px 24px 80px; }
+.eyebrow { font:500 12px "DM Mono"; color:var(--blue); letter-spacing:.12em; text-transform:uppercase; }
+h1 { margin:10px 0 12px; font-size:clamp(32px,5vw,48px); letter-spacing:-.04em; line-height:1.1; }
+.lead { color:var(--muted); max-width:720px; margin:0 0 28px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:28px; }
+.stat {
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:16px 18px;
+}
+.stat b { display:block; font-size:28px; letter-spacing:-.03em; }
+.stat span { color:var(--muted); font-size:13px; }
+.callout {
+  background:#eef4ff; border-left:4px solid var(--blue); border-radius:0 12px 12px 0;
+  padding:14px 16px; margin:0 0 36px; font-size:14px;
+}
+.callout.warn { background:#fff1ea; border-left-color:var(--orange); }
+.callout.ok { background:#e8f7f1; border-left-color:var(--green); }
+h2 { margin:40px 0 14px; font-size:26px; letter-spacing:-.03em; }
+h3 { margin:28px 0 10px; font-size:18px; }
+.table-wrap { overflow:auto; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+table { width:100%; border-collapse:collapse; font-size:14px; min-width:760px; }
+th, td { padding:12px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f0ebe3; font-size:12px; color:var(--muted); font-weight:700; white-space:nowrap; }
+tr:last-child td { border-bottom:0; }
+tr:hover td { background:#faf7f1; }
+.tag {
+  display:inline-block; font:500 11px "DM Mono"; padding:3px 8px; border-radius:99px;
+  background:#172234; color:white;
+}
+.tag.soft { background:#e8e4db; color:var(--ink); }
+.tag.accent { background:var(--orange); }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.card {
+  background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px;
+}
+.card h4 { margin:0 0 8px; font-size:16px; }
+.card p { margin:0; color:var(--muted); font-size:13px; }
+.pills { display:flex; flex-wrap:wrap; gap:8px; }
+.pill {
+  border:1px solid var(--line); background:white; border-radius:99px;
+  padding:6px 12px; font-size:13px; font-weight:600;
+}
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.note { color:var(--muted); font-size:13px; margin:8px 0 16px; }
+footer { margin-top:40px; color:var(--muted); font:12px "DM Mono"; }
+@media (max-width:800px) {
+  .stats, .cards, .grid2 { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:560px) {
+  .stats, .cards, .grid2 { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="eyebrow">PyTorch Mid-level Track</div>
+  <h1>PyTorch 中级工程师学习计划</h1>
+  <p class="lead">
+    目标：可独立交付端到端深度学习项目，并能扛住中级岗技术面试。
+    假设起点：Python 熟练，已接触 Tensor / Autograd / nn（对齐你现有 learn_pytorch 笔记）。
+    总周期约 14 周，每周 10–15 小时。
+  </p>
+
+  <div class="stats">
+    <div class="stat"><b>14 周</b><span>建议总周期</span></div>
+    <div class="stat"><b>6 阶段</b><span>P0 → P5</span></div>
+    <div class="stat"><b>2+1</b><span>必做项目 + 加深项</span></div>
+    <div class="stat"><b>中级</b><span>面试目标档位</span></div>
+  </div>
+
+  <div class="callout">
+    <strong>判定「中级」的三条线：</strong>
+    能从零搭训练循环并排查常见坑；能读改经典模型并做有意义的消融；能清楚讲解 Autograd / 优化器 / CNN·Attention，并用自己的项目回答深挖问题。
+  </div>
+
+  <h2>阶段总览</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>阶段</th><th>周次</th><th>主题</th><th>状态</th><th>核心内容</th><th>交付物</th><th>面试锚点</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>P0</td><td>第 1–2 周</td><td>张量与自动求导</td><td><span class="tag soft">你已有笔记</span></td>
+          <td>Tensor / Autograd / 计算图</td><td>手写线性回归 + backward 验算</td><td>broadcast、requires_grad、叶子节点</td>
+        </tr>
+        <tr>
+          <td>P1</td><td>第 3–4 周</td><td>nn 模块与训练循环</td><td><span class="tag soft">进行中</span></td>
+          <td>Module / Dataset / DataLoader / Optim</td><td>完整 train/eval + checkpoint</td><td>参数 vs buffer、train/eval 模式</td>
+        </tr>
+        <tr>
+          <td>P2</td><td>第 5–7 周</td><td>经典模型族</td><td><span class="tag accent">核心</span></td>
+          <td>CNN / RNN / Transformer / 微调</td><td>图像分类 + 文本分类各一</td><td>卷积感受野、注意力复杂度</td>
+        </tr>
+        <tr>
+          <td>P3</td><td>第 8–9 周</td><td>工程与性能</td><td><span class="tag">中级分水岭</span></td>
+          <td>GPU / AMP / 调试 / 轻量分布式</td><td>AMP 训练 + 瓶颈分析笔记</td><td>显存炸了怎么查、DDP 原理</td>
+        </tr>
+        <tr>
+          <td>P4</td><td>第 10–12 周</td><td>独立项目</td><td><span class="tag soft">能力证明</span></td>
+          <td>端到端：数据→训练→评估→推理</td><td>2 个可演示 GitHub 项目</td><td>讲清 trade-off 与失败复盘</td>
+        </tr>
+        <tr>
+          <td>P5</td><td>第 13–14 周</td><td>面试冲刺</td><td><span class="tag soft">收口</span></td>
+          <td>手撕 + 原理 + 项目深挖</td><td>题库过完 + 模拟面试 ×3</td><td>反向传播推导、系统设计</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>周计划明细</h2>
+  <p class="note">每周结构：2 天精读+笔记 → 2 天手写代码 → 1 天用费曼法口述/默写关键概念。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>周</th><th>学习内容</th><th>本周产出（硬性）</th><th>自测问题</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>W1</td><td>Tensor 创建/索引/广播/shape</td><td>tensor.py 覆盖全部操作</td><td>说出 view vs reshape 区别</td></tr>
+        <tr><td>W2</td><td>Autograd 图、梯度累积、detach</td><td>手推 2 层 MLP backward</td><td>叶子节点 / retain_graph</td></tr>
+        <tr><td>W3</td><td>nn.Module、Parameter、自定义层</td><td>从零写 Linear + Sequential</td><td>state_dict 里有什么</td></tr>
+        <tr><td>W4</td><td>Dataset/DataLoader、loss、optim</td><td>CIFAR/MNIST 完整训练脚本</td><td>为什么要 zero_grad</td></tr>
+        <tr><td>W5</td><td>CNN：Conv/Pool/BN/ResNet 直觉</td><td>ResNet18 微调分类</td><td>BN train/eval 行为</td></tr>
+        <tr><td>W6</td><td>序列：Embedding、RNN/LSTM</td><td>情感分类或 NER 小项目</td><td>LSTM 门控在防什么</td></tr>
+        <tr><td>W7</td><td>Transformer / 注意力 / 微调</td><td>HuggingFace 微调一句分类</td><td>QKV、mask、位置编码</td></tr>
+        <tr><td>W8</td><td>设备、显存、AMP、混合精度</td><td>同一脚本 FP32 vs AMP 对比</td><td>scaler 作用是什么</td></tr>
+        <tr><td>W9</td><td>调试：nan、shape、profiler</td><td>用 profiler 找 1 个瓶颈</td><td>如何定位显存泄漏</td></tr>
+        <tr><td>W10</td><td>项目 A：选域 + baseline</td><td>可复现 README + 指标表</td><td>为何选这个 loss/metric</td></tr>
+        <tr><td>W11</td><td>项目 A 改进 + 项目 B 启动</td><td>消融实验 ≥3 组</td><td>过拟合你怎么治</td></tr>
+        <tr><td>W12</td><td>推理服务化 / 导出</td><td>TorchScript 或 ONNX 导出</td><td>训练图 vs 推理图</td></tr>
+        <tr><td>W13</td><td>面试：autograd/CNN/优化器</td><td>每日 2 题手撕 + 口述</td><td>SGD vs Adam 适用场景</td></tr>
+        <tr><td>W14</td><td>模拟面试 + 项目深挖</td><td>3 次 45min 模拟</td><td>能讲清失败案例</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>项目组合（能力证明）</h2>
+  <div class="cards">
+    <div class="card">
+      <h4>图像分类（必做）</h4>
+      <p>CNN / Transfer Learning<br>及格线：自定义 Dataset、增强、早停、混淆矩阵、错误样本分析</p>
+    </div>
+    <div class="card">
+      <h4>NLP 微调（必做）</h4>
+      <p>Transformer<br>及格线：tokenizer、padding/collate、学习率 schedule、指标 F1</p>
+    </div>
+    <div class="card">
+      <h4>自选加深（三选一）</h4>
+      <p>检测 / 生成 / 多模态<br>及格线：完整 pipeline + 对比 ≥2 个模型 + 部署或导出</p>
+    </div>
+  </div>
+  <div class="callout warn" style="margin-top:16px">
+    <strong>项目避坑：</strong>不要只刷教程准确率。每个项目必须有可复现实验记录、至少一组失败尝试、以及你自己能答辩的设计取舍。
+  </div>
+
+  <h2>面试知识地图</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>板块</th><th>必须能讲清 / 手写</th></tr></thead>
+      <tbody>
+        <tr><td>张量与计算图</td><td>广播规则、in-place 副作用、计算图何时释放</td></tr>
+        <tr><td>反向传播</td><td>链式法则手推、BCE/CE + Softmax 梯度形态</td></tr>
+        <tr><td>模块系统</td><td>Parameter vs buffer、hook、register_forward_hook</td></tr>
+        <tr><td>优化与正则</td><td>momentum、Adam、weight decay、dropout、BN</td></tr>
+        <tr><td>CNN / Attention</td><td>感受野、残差为何有效、Self-Attention 复杂度</td></tr>
+        <tr><td>工程实战</td><td>OOM 排查、AMP、DataLoader 卡顿、DDP all-reduce</td></tr>
+        <tr><td>项目深挖</td><td>数据泄漏、指标选择、消融、失败复盘</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>手撕清单（每周穿插）</h3>
+  <div class="pills">
+    <span class="pill">Linear + Softmax</span>
+    <span class="pill">CrossEntropy 数值稳定</span>
+    <span class="pill">2D Conv（im2col 直觉）</span>
+    <span class="pill">Self-Attention</span>
+    <span class="pill">训练一步伪代码</span>
+    <span class="pill">BN 前向公式</span>
+  </div>
+
+  <h2>每周节奏与验收</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4>单周节奏</h4>
+      <p>· 概念：读官方 docs + 1 篇短文，禁止只看视频<br>
+         · 代码：合上教程默写核心 API，再对照<br>
+         · 交错：旧周题目混进本周练习<br>
+         · 口述：对录音讲 5 分钟「本周最难的点」</p>
+    </div>
+    <div class="card">
+      <h4>阶段出门考</h4>
+      <p>· P1：不看文档写出 train loop<br>
+         · P2：改模型结构并解释指标变化<br>
+         · P3：制造并修好一次 OOM / nan<br>
+         · P4：陌生人能按 README 跑通<br>
+         · P5：45 分钟模拟面试及格</p>
+    </div>
+  </div>
+
+  <div class="callout ok" style="margin-top:18px">
+    <strong>与你当前进度的衔接：</strong>
+    你已有「张量基础 / 自动求导 / nn 模块」笔记与脚本 → 直接把重点放在 W3–W4（把 nn 接到完整 DataLoader 训练循环），同时用旧笔记做间隔复习。
+  </div>
+
+  <footer>本地文件 · learn_pytorch/plan.html · 周期可按每周可用时间 ±4 周伸缩</footer>
+</div>
+</body>
+</html>
