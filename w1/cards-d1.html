@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习卡片 · W1 D1 张量创建</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ink: #0b1526;
+  --muted: #5a6b80;
+  --line: #d4e2f4;
+  --paper: #eef4fb;
+  --white: #ffffff;
+  --blue: #2563eb;
+  --blue2: #1d4ed8;
+  --blue-soft: #ebf2ff;
+  --blue-mid: #c5d8ff;
+  --sky: #38bdf8;
+  --mint: #14b8a6;
+  --code-bg: #0b1526;
+  --shadow: 0 18px 50px rgba(15, 35, 70, .12);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Outfit, system-ui, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 80% 50% at 0% 0%, #d4e4ff 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 10%, #dff3ff 0%, transparent 50%),
+    var(--paper);
+  min-height: 100vh;
+}
+
+.shell { max-width: 1360px; margin: 0 auto; padding: 28px 20px 72px; }
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 16px; margin-bottom: 22px;
+}
+.eyebrow {
+  font: 500 12px/1 "IBM Plex Mono", monospace;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--blue); margin: 0 0 8px;
+}
+h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -.035em; }
+.sub { margin: 10px 0 0; color: var(--muted); max-width: 560px; font-size: 15px; line-height: 1.6; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  appearance: none; border: 1px solid var(--line); background: white;
+  color: var(--ink); border-radius: 11px; padding: 10px 14px;
+  font: 600 13px Outfit, sans-serif; cursor: pointer; transition: .15s;
+}
+.btn:hover { border-color: var(--blue); color: var(--blue); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: white; }
+.btn:disabled { opacity: .55; cursor: wait; }
+.meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.chip {
+  font: 500 12px "IBM Plex Mono", monospace;
+  background: white; border: 1px solid var(--line); color: var(--blue);
+  border-radius: 999px; padding: 6px 11px;
+}
+.flow-hint {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 26px; font: 500 12px "IBM Plex Mono", monospace; color: var(--muted);
+}
+.flow-hint b {
+  color: var(--blue); background: var(--blue-soft); border-radius: 8px; padding: 5px 9px; font-weight: 600;
+}
+.flow-hint .arrow { color: var(--blue-mid); }
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 32px;
+}
+.card-wrap { display: flex; flex-direction: column; gap: 12px; }
+.card-tools { display: flex; justify-content: space-between; align-items: center; }
+.card-label { font: 500 12px "IBM Plex Mono", monospace; color: var(--muted); }
+.card-tools .btn { padding: 7px 11px; font-size: 12px; }
+
+.stage {
+  width: 100%; max-width: 340px; aspect-ratio: 9/16; margin: 0 auto;
+  border-radius: 22px; overflow: hidden; box-shadow: var(--shadow);
+  border: 1px solid rgba(37,99,235,.12); background: white; position: relative;
+}
+.card {
+  width: 1080px; height: 1920px; transform-origin: top left;
+  position: absolute; left: 0; top: 0; overflow: hidden;
+  background: #fff; color: var(--ink); font-family: Outfit, system-ui, sans-serif;
+}
+.stage .card { transform: scale(calc(340 / 1080)); }
+
+/* ===== Shared card chrome ===== */
+.bg {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(165deg, #f3f7ff 0%, #ffffff 42%, #f8fbff 100%);
+}
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(37,99,235,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37,99,235,.05) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(#000 0%, transparent 62%);
+}
+.orb {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(37,99,235,.22), transparent 68%);
+}
+.orb.a { width: 560px; height: 560px; top: -200px; right: -180px; }
+.orb.b { width: 420px; height: 420px; bottom: 80px; left: -160px; background: radial-gradient(circle, rgba(56,189,248,.16), transparent 70%); }
+
+.inner {
+  position: relative; z-index: 1; height: 100%;
+  padding: 64px 68px 72px;
+  display: flex; flex-direction: column;
+}
+
+.top {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px;
+}
+.brand {
+  display: flex; align-items: center; gap: 14px;
+  font: 700 26px Outfit, sans-serif; letter-spacing: -.02em;
+}
+.mark {
+  width: 52px; height: 52px; border-radius: 16px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  color: #fff; display: grid; place-items: center;
+  font: 700 18px "IBM Plex Mono", monospace;
+  box-shadow: 0 10px 24px rgba(37,99,235,.28);
+}
+.pill {
+  font: 600 20px "IBM Plex Mono", monospace;
+  color: var(--blue); background: rgba(255,255,255,.85);
+  border: 1.5px solid var(--blue-mid); border-radius: 999px;
+  padding: 10px 18px; backdrop-filter: blur(8px);
+}
+
+.step-bar {
+  display: flex; gap: 10px; margin-bottom: 28px;
+}
+.step-bar span {
+  flex: 1; height: 8px; border-radius: 99px; background: #e3ebf7;
+}
+.step-bar span.on { background: linear-gradient(90deg, #60a5fa, #2563eb); }
+
+.kicker {
+  margin: 0 0 14px;
+  font: 600 22px/1 "IBM Plex Mono", monospace;
+  color: var(--blue); letter-spacing: .12em; text-transform: uppercase;
+}
+.card h2 {
+  margin: 0; font-size: 68px; line-height: 1.06; letter-spacing: -.045em; font-weight: 800;
+}
+.card h2 em { font-style: normal; color: var(--blue); }
+.lead {
+  margin: 22px 0 0; font-size: 30px; line-height: 1.55; color: var(--muted); font-weight: 450;
+}
+
+.viz {
+  margin: 28px 0;
+  border-radius: 28px;
+  border: 1.5px solid var(--line);
+  background: rgba(255,255,255,.82);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.viz-label {
+  position: absolute; top: 18px; right: 20px;
+  font: 600 18px "IBM Plex Mono", monospace;
+  color: var(--blue); background: var(--blue-soft);
+  padding: 6px 12px; border-radius: 999px;
+}
+.viz svg { display: block; width: 100%; height: auto; }
+
+.callout {
+  display: flex; gap: 18px; align-items: flex-start;
+  background: var(--blue-soft); border: 1.5px solid var(--blue-mid);
+  border-radius: 22px; padding: 26px 28px;
+  font-size: 27px; line-height: 1.5;
+}
+.callout .ico {
+  width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  background: #fff; color: var(--blue);
+  display: grid; place-items: center;
+  font: 700 20px "IBM Plex Mono", monospace;
+  border: 1px solid var(--blue-mid);
+}
+
+.code {
+  position: relative;
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-radius: 18px;
+  padding: 58px 28px 26px;
+  font: 500 24px/1.65 "IBM Plex Mono", monospace;
+  white-space: pre; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.06) inset,
+    0 18px 40px rgba(15, 28, 46, .18);
+}
+.code::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff5f57; /* close */
+  box-shadow:
+    22px 0 0 #febc2e, /* minimize */
+    44px 0 0 #28c840; /* maximize */
+}
+.code::after {
+  content: "";
+  position: absolute;
+  top: 48px;
+  left: 0; right: 0;
+  height: 1px;
+  background: rgba(255,255,255,.08);
+}
+.code .c { color: #8e8e93; }
+.code .k { color: #64d2ff; }
+.code .s { color: #32d74b; }
+.code .f { color: #bf5af2; }
+
+.footer {
+  margin-top: auto; padding-top: 24px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-top: 1.5px solid var(--line);
+  font: 500 20px "IBM Plex Mono", monospace; color: var(--muted);
+}
+.footer .pg { color: var(--blue); font-weight: 600; }
+
+.section-title {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 28px; font-weight: 700; margin: 0 0 18px;
+}
+.section-title .dot {
+  width: 14px; height: 14px; border-radius: 5px;
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+/* Dim cards grid */
+.dim-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+}
+.dim-card {
+  border: 1.5px solid var(--line); border-radius: 22px;
+  padding: 22px; background: #fff; min-height: 210px;
+}
+.dim-card .tag {
+  font: 700 18px "IBM Plex Mono", monospace; color: var(--blue);
+  background: var(--blue-soft); display: inline-block;
+  padding: 6px 12px; border-radius: 999px; margin-bottom: 14px;
+}
+.dim-card h3 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.02em; }
+.dim-card p { margin: 0; color: var(--muted); font-size: 22px; line-height: 1.4; }
+.dim-card .shape {
+  margin-top: 14px; font: 600 22px "IBM Plex Mono", monospace; color: var(--ink);
+}
+
+/* API flow */
+.api-flow {
+  display: grid; gap: 14px;
+}
+.api-row {
+  display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: stretch;
+}
+.api-name {
+  border-radius: 18px; background: linear-gradient(145deg, #2563eb, #1d4ed8);
+  color: #fff; display: grid; place-content: center; text-align: center;
+  font: 700 24px "IBM Plex Mono", monospace; padding: 18px 12px;
+}
+.api-body {
+  border: 1.5px solid var(--line); border-radius: 18px; background: #fff;
+  padding: 16px 20px; display: flex; flex-direction: column; justify-content: center;
+}
+.api-body strong { font-size: 26px; }
+.api-body span { color: var(--muted); font-size: 22px; margin-top: 4px; }
+
+/* Attr visual */
+.attr-stack { display: grid; gap: 16px; }
+.attr {
+  display: grid; grid-template-columns: 72px 1fr; gap: 16px;
+  border: 1.5px solid var(--line); border-radius: 22px; padding: 20px;
+  background: #fff; align-items: center;
+}
+.attr-icon {
+  width: 72px; height: 72px; border-radius: 20px;
+  display: grid; place-items: center;
+  background: var(--blue-soft); border: 1px solid var(--blue-mid);
+}
+.attr h3 { margin: 0 0 4px; font: 700 26px "IBM Plex Mono", monospace; color: var(--blue); }
+.attr p { margin: 0; font-size: 23px; color: var(--muted); line-height: 1.4; }
+
+.check-list { display: grid; gap: 14px; }
+.check-item {
+  display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center;
+  padding: 20px 22px; border-radius: 20px; border: 1.5px solid var(--line); background: #fff;
+}
+.check-item .n {
+  width: 64px; height: 64px; border-radius: 18px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8); color: #fff;
+  display: grid; place-items: center; font: 700 24px "IBM Plex Mono", monospace;
+}
+.check-item strong { display: block; font-size: 28px; margin-bottom: 4px; }
+.check-item span { color: var(--muted); font-size: 23px; }
+
+.next-box {
+  margin-top: 18px; border-radius: 22px; padding: 26px 28px;
+  background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+  border: 1.5px dashed #93c5fd;
+}
+.next-box .lab {
+  font: 700 18px "IBM Plex Mono", monospace; color: var(--mint); margin-bottom: 8px;
+}
+.next-box p { margin: 0; font-size: 26px; line-height: 1.45; }
+
+/* Cover: title-only hero */
+.cover-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 20px 0 40px;
+}
+.cover-hero .kicker { margin-bottom: 36px; font-size: 30px; }
+.cover-hero h2 {
+  font-size: 132px;
+  line-height: 1.0;
+  letter-spacing: -.06em;
+  max-width: 960px;
+}
+.cover-hero .lead {
+  margin-top: 48px;
+  font-size: 36px;
+  max-width: 780px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.cover-meta {
+  display: flex; gap: 14px; flex-wrap: wrap; margin-top: 56px;
+}
+.cover-meta span {
+  font: 600 22px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: rgba(255,255,255,.75);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 12px 20px;
+}
+
+.note-text {
+  margin: 0 0 20px;
+  font-size: 28px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.note-text strong { color: var(--blue); font-weight: 700; }
+.bullet-notes {
+  margin: 0 0 22px; padding: 0; list-style: none;
+  display: grid; gap: 12px;
+}
+.bullet-notes li {
+  position: relative;
+  padding: 16px 20px 16px 52px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  font-size: 26px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.bullet-notes li::before {
+  content: "";
+  position: absolute; left: 20px; top: 24px;
+  width: 14px; height: 14px; border-radius: 4px;
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+.shape-demo {
+  margin: 0 0 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  overflow: hidden;
+}
+.shape-demo-title {
+  font: 700 22px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: var(--blue-soft);
+  padding: 14px 22px;
+  border-bottom: 1.5px solid var(--line);
+}
+.shape-demo-body { padding: 22px 24px 24px; }
+.shape-demo-labels {
+  display: flex; justify-content: space-between; gap: 12px;
+  margin-bottom: 14px;
+  font: 600 22px "IBM Plex Mono", monospace; color: var(--muted);
+}
+.shape-demo-labels .axis-y { color: var(--blue); }
+.shape-demo-labels .axis-x { color: #0d9488; }
+.shape-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  max-width: 420px; margin-bottom: 16px;
+}
+.shape-grid i {
+  display: block; aspect-ratio: 1.35;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+}
+.shape-grid i:nth-child(2) { background: linear-gradient(145deg, #60a5fa, #2563eb); }
+.shape-grid i:nth-child(3) { background: linear-gradient(145deg, #93c5fd, #3b82f6); }
+.shape-grid i:nth-child(4) { background: linear-gradient(145deg, #38bdf8, #2563eb); }
+.shape-grid i:nth-child(5) { background: linear-gradient(145deg, #7dd3fc, #3b82f6); }
+.shape-grid i:nth-child(6) { background: linear-gradient(145deg, #bae6fd, #60a5fa); }
+.shape-demo-cap {
+  margin: 0; font-size: 24px; line-height: 1.45; color: var(--muted);
+}
+
+/* Vertical dimension stack */
+.dim-stack {
+  display: grid; gap: 14px;
+  margin: 8px 0 20px;
+}
+.dim-row {
+  display: grid;
+  grid-template-columns: 88px 1fr 200px;
+  gap: 16px; align-items: center;
+  padding: 18px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255,255,255,.92);
+}
+.dim-row .tag {
+  font: 700 22px "IBM Plex Mono", monospace;
+  color: var(--blue); background: var(--blue-soft);
+  border-radius: 12px; padding: 14px 0; text-align: center;
+}
+.dim-row .visual { display: flex; align-items: center; min-height: 72px; }
+.dim-row .meta strong {
+  display: block; font-size: 28px; margin-bottom: 4px; letter-spacing: -.02em;
+}
+.dim-row .meta span {
+  font: 500 22px "IBM Plex Mono", monospace; color: var(--muted);
+}
+.v-scalar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+}
+.v-vector { display: flex; gap: 8px; }
+.v-vector i {
+  width: 40px; height: 40px; border-radius: 10px; display: block;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+}
+.v-vector i:nth-child(2) { background: linear-gradient(145deg, #60a5fa, #2563eb); }
+.v-vector i:nth-child(3) { background: linear-gradient(145deg, #93c5fd, #3b82f6); }
+.v-matrix {
+  display: grid; grid-template-columns: repeat(3, 36px); gap: 8px;
+}
+.v-matrix i {
+  width: 36px; height: 36px; border-radius: 9px; display: block;
+  background: linear-gradient(145deg, #2563eb, #1d4ed8);
+}
+.v-matrix i:nth-child(2) { background: linear-gradient(145deg, #3b82f6, #2563eb); }
+.v-matrix i:nth-child(3) { background: linear-gradient(145deg, #60a5fa, #3b82f6); }
+.v-matrix i:nth-child(4) { background: linear-gradient(145deg, #38bdf8, #2563eb); }
+.v-matrix i:nth-child(5) { background: linear-gradient(145deg, #7dd3fc, #3b82f6); }
+.v-matrix i:nth-child(6) { background: linear-gradient(145deg, #bae6fd, #60a5fa); }
+.v-stack3d {
+  position: relative; width: 168px; height: 88px;
+}
+.v-stack3d .layer {
+  position: absolute; left: 0; right: 20px; height: 64px;
+  border-radius: 12px; border: 2px solid #1d4ed8;
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+  gap: 4px; padding: 8px;
+}
+.v-stack3d .layer b {
+  display: block; border-radius: 4px; background: rgba(255,255,255,.35);
+}
+.v-stack3d .layer.back {
+  top: 0; left: 18px; right: 0;
+  background: #bfdbfe; border-color: #60a5fa; opacity: .95;
+}
+.v-stack3d .layer.front {
+  top: 22px; left: 0; right: 20px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  border-color: #1d4ed8;
+}
+
+.factory-groups { display: grid; gap: 14px; margin: 8px 0 16px; }
+.factory-group {
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+}
+.factory-group .gh {
+  font: 700 20px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: var(--blue-soft);
+  padding: 12px 18px;
+  border-bottom: 1.5px solid var(--line);
+}
+.factory-group .gb {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.factory-group .item {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+.factory-group .item:nth-child(2n) { border-right: 0; }
+.factory-group .item:nth-last-child(-n+2) { border-bottom: 0; }
+.factory-group .item code {
+  display: block;
+  font: 600 22px "IBM Plex Mono", monospace;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.factory-group .item span {
+  font-size: 20px; color: var(--muted); line-height: 1.35;
+}
+.factory-group.single .gb { grid-template-columns: 1fr; }
+.factory-group.single .item { border-right: 0; }
+
+/* Compact factory catalog as table with examples */
+.factory-compact {
+  margin: 10px 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+}
+.factory-compact table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 22px;
+}
+.factory-compact th {
+  text-align: left;
+  font: 700 18px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: var(--blue-soft);
+  padding: 12px 14px;
+  border-bottom: 1.5px solid var(--line);
+}
+.factory-compact td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  line-height: 1.35;
+}
+.factory-compact tr:last-child td { border-bottom: 0; }
+.factory-compact .sec td {
+  background: #f7faff;
+  font: 700 18px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  padding: 10px 14px;
+}
+.factory-compact .fn {
+  font: 600 21px "IBM Plex Mono", monospace;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.factory-compact .desc { color: var(--muted); font-size: 20px; }
+.factory-compact .ex {
+  font: 500 19px "IBM Plex Mono", monospace;
+  color: #1d4ed8;
+}
+
+.factory-list {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 10px;
+  flex: 1;
+}
+.factory-list .fl-sec {
+  font: 700 20px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-top: 6px;
+}
+.factory-list .fl-item {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.factory-list .fl-item code {
+  font: 600 22px "IBM Plex Mono", monospace;
+  color: #1d4ed8;
+  word-break: break-all;
+  line-height: 1.25;
+}
+.factory-list .fl-item p {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.card-factory h2 { font-size: 56px !important; }
+.card-factory .note-text { font-size: 26px !important; margin-top: 12px !important; }
+.card-factory .kicker { margin-bottom: 10px !important; }
+.card-factory .step-bar { margin-bottom: 18px !important; }
+.card-factory .top { margin-bottom: 20px !important; }
+.card-factory .inner { padding-top: 52px !important; padding-bottom: 52px !important; }
+
+
+/* Quiz card — exam sheet */
+.card-quiz .top { margin-bottom: 14px !important; }
+.card-quiz .step-bar { margin-bottom: 14px !important; }
+.card-quiz .kicker { margin-bottom: 6px !important; }
+.card-quiz h2 { font-size: 56px !important; letter-spacing: -.04em; }
+.card-quiz .note-text { margin-top: 10px !important; font-size: 24px !important; max-width: 860px; }
+
+.quiz-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin: 18px 0 16px;
+}
+.quiz-badge {
+  display: flex; align-items: center; gap: 14px;
+  background: #0b1526; color: #fff;
+  border-radius: 18px; padding: 14px 20px;
+}
+.quiz-badge .qb-num {
+  font: 800 34px/1 "IBM Plex Mono", monospace; color: #60a5fa;
+}
+.quiz-badge .qb-lab {
+  font-size: 20px; line-height: 1.3; color: #c7d2e5;
+}
+.quiz-rules {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+}
+.quiz-rules span {
+  font: 600 18px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.quiz-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  min-height: 0;
+}
+.quiz-item {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  min-height: 0;
+}
+.quiz-item .qside {
+  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  border-right: 1.5px solid var(--line);
+}
+.quiz-item .no {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  color: #fff; display: grid; place-items: center;
+  font: 700 18px "IBM Plex Mono", monospace;
+  box-shadow: 0 6px 14px rgba(37,99,235,.25);
+}
+.quiz-item .tag {
+  font: 700 14px "IBM Plex Mono", monospace;
+  color: var(--blue);
+  letter-spacing: .04em;
+  writing-mode: horizontal-tb;
+}
+.quiz-item .qbody {
+  padding: 16px 20px;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 10px;
+}
+.quiz-item .qtext {
+  margin: 0;
+  font-size: 24px; line-height: 1.45; color: var(--ink);
+}
+.quiz-item .qtext code {
+  font: 600 21px "IBM Plex Mono", monospace;
+  background: var(--blue-soft); color: #1d4ed8;
+  padding: 2px 8px; border-radius: 8px;
+}
+.quiz-item .blank {
+  height: 2px;
+  border-bottom: 2px dashed #c5d8ff;
+  margin-top: 2px;
+  opacity: .9;
+}
+.quiz-item .hint {
+  margin: 0;
+  font-size: 18px; color: var(--muted);
+}
+.quiz-foot-tip {
+  margin-top: 14px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+  border: 1.5px dashed #93c5fd;
+  font-size: 22px; color: var(--ink); line-height: 1.4;
+}
+.quiz-foot-tip strong { color: var(--blue); }
+
+/* Answer key — paired with quiz sheet */
+.card-answers .top { margin-bottom: 14px !important; }
+.card-answers .step-bar { margin-bottom: 14px !important; }
+.card-answers .kicker { margin-bottom: 6px !important; }
+.card-answers h2 { font-size: 56px !important; letter-spacing: -.04em; }
+.card-answers .note-text { margin-top: 10px !important; font-size: 24px !important; max-width: 860px; }
+
+.ans-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin: 18px 0 16px;
+}
+.ans-badge {
+  display: flex; align-items: center; gap: 14px;
+  background: #052e2b; color: #fff;
+  border-radius: 18px; padding: 14px 20px;
+}
+.ans-badge .ab-num {
+  font: 800 34px/1 "IBM Plex Mono", monospace; color: #5eead4;
+}
+.ans-badge .ab-lab {
+  font-size: 20px; line-height: 1.3; color: #a7f3d0;
+}
+.ans-rules {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+}
+.ans-rules span {
+  font: 600 18px "IBM Plex Mono", monospace;
+  color: #0f766e;
+  background: #ecfdf5;
+  border: 1px solid #99f6e4;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.ans-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  min-height: 0;
+}
+.ans-item {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  border: 1.5px solid #cce8e2;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+  min-height: 0;
+}
+.ans-item .aside {
+  background: linear-gradient(180deg, #ecfdf5, #d1fae5);
+  border-right: 1.5px solid #cce8e2;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+}
+.ans-item .ano {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(145deg, #14b8a6, #0f766e);
+  color: #fff; display: grid; place-items: center;
+  font: 700 18px "IBM Plex Mono", monospace;
+  box-shadow: 0 6px 14px rgba(15,118,110,.22);
+}
+.ans-item .tag {
+  font: 700 14px "IBM Plex Mono", monospace;
+  color: #0f766e;
+}
+.ans-item .abody-wrap {
+  padding: 14px 18px;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 6px;
+}
+.ans-item .atitle {
+  margin: 0;
+  font-size: 20px; font-weight: 700; color: #0f766e;
+  letter-spacing: -.01em;
+}
+.ans-item .abody {
+  margin: 0;
+  font-size: 22px; line-height: 1.4; color: var(--ink);
+}
+.ans-item .abody code {
+  font: 600 20px "IBM Plex Mono", monospace;
+  background: #ecfdf5; color: #0f766e;
+  padding: 1px 7px; border-radius: 7px;
+}
+.ans-item .abody strong { color: #0b1526; }
+.ans-foot-tip {
+  margin-top: 14px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+  border: 1.5px dashed #93c5fd;
+  font-size: 22px; color: var(--ink); line-height: 1.4;
+}
+.ans-foot-tip strong { color: var(--blue); }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px;
+  font-size: 13px; opacity: 0; transition: .2s; z-index: 40; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.status { font: 500 12px "IBM Plex Mono", monospace; color: var(--muted); min-height: 18px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div>
+      <p class="eyebrow">Share Cards · 9:16 Visual Notes</p>
+      <h1>W1 · D1 学习卡片</h1>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnPreviewScale" type="button">预览适配</button>
+      <button class="btn primary" id="btnDownloadAll" type="button">下载全部 PNG</button>
+    </div>
+  </div>
+
+  <div class="flow-hint">
+    <b>01 大标题</b><span class="arrow">→</span>
+    <b>02 概念</b><span class="arrow">→</span>
+    <b>03 创建</b><span class="arrow">→</span>
+    <b>04 工厂</b><span class="arrow">→</span>
+    <b>05 四属性</b><span class="arrow">→</span>
+    <b>06 自测</b><span class="arrow">→</span>
+    <b>07 答案</b>
+  </div>
+  <p class="status" id="status"></p>
+
+  <div class="gallery" id="gallery">
+
+    <!-- ========== 01 COVER ========== -->
+    <div class="card-wrap" data-name="w1d1-01-cover">
+      <div class="card-tools"><span class="card-label">01 · 封面大标题</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div><div class="orb b"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> PyTorch Daily</div>
+              <span class="pill">W1 · D1</span>
+            </div>
+            <div class="cover-hero">
+              <p class="kicker">Day 1</p>
+              <h2>张量是什么<br><em>如何创建</em></h2>
+              <p class="lead">从「是什么」到「怎么建」—— 打牢 Tensor 第一块地基。</p>
+              <div class="cover-meta">
+                <span>维度 0D→3D</span>
+                <span>创建 API</span>
+                <span>shape / dtype / device / grad</span>
+              </div>
+            </div>
+            <div class="footer"><span>PyTorch Daily</span><span class="pg">1 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 02 DIMENSIONS ========== -->
+    <div class="card-wrap" data-name="w1d1-02-dimensions">
+      <div class="card-tools"><span class="card-label">02 · 维度图解</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Visual Note</div>
+              <span class="pill">Concept</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+            <p class="kicker">Dimensions</p>
+            <h2>张量<br><em>是什么</em></h2>
+            <p class="note-text" style="margin-top:22px">
+              一句话：<strong>张量 = 带 shape 的多维数字数组</strong>。
+              向量、矩阵都是它的特例。
+            </p>
+            <ul class="bullet-notes">
+              <li>读 shape：<strong>从左到右 = 从外到内</strong>。最左边是最外层。</li>
+              <li>二维矩阵 <span style="font-family:IBM Plex Mono,monospace">(行, 列)</span>：左边是<strong>行数</strong>，右边是<strong>列数</strong>。</li>
+              <li>例：<span style="font-family:IBM Plex Mono,monospace">(2, 3)</span> = 2 行 3 列；<span style="font-family:IBM Plex Mono,monospace">(3,)</span> = 长度为 3 的向量。</li>
+            </ul>
+
+            <div class="dim-stack">
+              <div class="dim-row">
+                <div class="tag">0D</div>
+                <div class="visual"><span class="v-scalar"></span></div>
+                <div class="meta"><strong>标量</strong><span>()</span></div>
+              </div>
+              <div class="dim-row">
+                <div class="tag">1D</div>
+                <div class="visual"><div class="v-vector"><i></i><i></i><i></i></div></div>
+                <div class="meta"><strong>向量</strong><span>(3,)</span></div>
+              </div>
+              <div class="dim-row">
+                <div class="tag">2D</div>
+                <div class="visual"><div class="v-matrix"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+                <div class="meta"><strong>矩阵 · 行×列</strong><span>(2, 3)</span></div>
+              </div>
+              <div class="dim-row">
+                <div class="tag">3D</div>
+                <div class="visual">
+                  <div class="v-stack3d">
+                    <div class="layer back"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+                    <div class="layer front"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+                  </div>
+                </div>
+                <div class="meta"><strong>2 层 × 3×4</strong><span>(2, 3, 4)</span></div>
+              </div>
+            </div>
+
+            <div class="callout">
+              <div class="ico">i</div>
+              <div>常见坑：把 <span style="font-family:IBM Plex Mono,monospace">(2,)</span> 和 <span style="font-family:IBM Plex Mono,monospace">(2, 1)</span> 搞混——前者是向量，后者是「2 行 1 列」的矩阵。</div>
+            </div>
+            <div class="footer"><span>先建立坐标感，再碰 API</span><span class="pg">2 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 03 CREATE ========== -->
+    <div class="card-wrap" data-name="w1d1-03-create">
+      <div class="card-tools"><span class="card-label">03 · 创建分流</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Code Note</div>
+              <span class="pill">Create</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+            <p class="kicker">Create APIs</p>
+            <h2>张量<br><em>怎么创建</em></h2>
+            <p class="note-text" style="margin-top:18px">
+              创建张量只有两条路：<strong>手里已有数字</strong> → 用 <span style="font-family:IBM Plex Mono,monospace">tensor</span>；
+              <strong>只有想要的形状</strong> → 用工厂函数填值。
+            </p>
+
+            <div class="viz" style="padding:16px; margin:4px 0 16px">
+              <span class="viz-label">分流</span>
+              <svg viewBox="0 0 920 200" xmlns="http://www.w3.org/2000/svg">
+                <rect x="330" y="10" width="260" height="50" rx="14" fill="#2563eb"/>
+                <text x="460" y="42" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">我手里有什么？</text>
+                <path d="M400 60 V80 H270 V95" stroke="#93c5fd" stroke-width="3" fill="none"/>
+                <path d="M520 60 V80 H650 V95" stroke="#93c5fd" stroke-width="3" fill="none"/>
+                <rect x="120" y="95" width="300" height="88" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+                <text x="270" y="130" text-anchor="middle" fill="#0b1526" font-size="22" font-weight="700">已有具体数字</text>
+                <text x="270" y="162" text-anchor="middle" fill="#2563eb" font-size="20" font-family="IBM Plex Mono,monospace">torch.tensor(...)</text>
+                <rect x="500" y="95" width="300" height="88" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+                <text x="650" y="130" text-anchor="middle" fill="#0b1526" font-size="22" font-weight="700">只有想要的 shape</text>
+                <text x="650" y="162" text-anchor="middle" fill="#0d9488" font-size="20" font-family="IBM Plex Mono,monospace">工厂函数 →</text>
+              </svg>
+            </div>
+
+            <ul class="bullet-notes">
+              <li><strong>tensor</strong>：参数是「值」。tensor([2,3]) 是长度 2 的向量。</li>
+              <li><strong>zeros / ones</strong>：参数是「shape」。zeros(2,3) 才是 2×3 矩阵。</li>
+              <li><strong>randn</strong>：标准正态随机，适合快速造假数据。</li>
+              <li><strong>arange</strong>：等差序列，arange(0,10,2) → 0,2,4,6,8。</li>
+            </ul>
+
+            <div class="code"><span class="c"># 左路：有数据　　右路：只有 shape</span>
+x = torch.tensor([[1., 2.], [3., 4.]])
+z = torch.zeros(2, 3)
+r = torch.randn(2, 3)
+a = torch.arange(0, 10, 2)</div>
+
+            <div class="callout" style="margin-top:16px">
+              <div class="ico">!</div>
+              <div><span style="font-family:IBM Plex Mono,monospace">torch.tensor(2, 3)</span> 是错的。要 2×3 请用 <span style="font-family:IBM Plex Mono,monospace">zeros(2, 3)</span> 等工厂函数。</div>
+            </div>
+
+            <div class="next-box" style="margin-top:16px">
+              <div class="lab">NEXT · 第 4 张</div>
+              <p>更多工厂函数请见下一张：zeros / ones / full / eye / rand / randn / arange / linspace / *_like …</p>
+            </div>
+
+            <div class="footer"><span>分流先想清 → 下一张查全表</span><span class="pg">3 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 04 FACTORY ========== -->
+    <div class="card-wrap" data-name="w1d1-04-factory">
+      <div class="card-tools"><span class="card-label">04 · 工厂函数</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card card-factory">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Factory List</div>
+              <span class="pill">API</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+            <p class="kicker">Factory Functions</p>
+            <h2>工厂函数<br><em>含义表</em></h2>
+            <p class="note-text">指定 shape / 区间来「造」张量。*_like 会对齐参考张量的 shape·device·dtype。</p>
+
+            <div class="factory-list">
+              <div class="fl-sec">按 shape 填充</div>
+              <div class="fl-item"><code>zeros(2,3)</code><p>全 0；占位、清零常用</p></div>
+              <div class="fl-item"><code>ones(2,3)</code><p>全 1</p></div>
+              <div class="fl-item"><code>full((2,3), 7)</code><p>全部填同一个值 7（shape 用元组）</p></div>
+              <div class="fl-item"><code>empty(2,3)</code><p>只开内存，值未定义；用前必须写入</p></div>
+              <div class="fl-item"><code>eye(3)</code><p>单位矩阵：对角线 1，其余 0</p></div>
+              <div class="fl-item"><code>rand(2,3)</code><p>均匀 U(0,1)，每个数在 0～1</p></div>
+              <div class="fl-item"><code>randn(2,3)</code><p>标准正态 N(0,1)，均值 0，可负</p></div>
+              <div class="fl-item"><code>randint(0,10,(2,3))</code><p>随机整数；[0,10)→0..9；最后是 shape</p></div>
+
+              <div class="fl-sec">按区间生成（一维）</div>
+              <div class="fl-item"><code>arange(0,10,2)</code><p>等差，含头不含尾 → 0,2,4,6,8</p></div>
+              <div class="fl-item"><code>linspace(0,1,5)</code><p>两端都含，均匀 5 点 → 0..1 步长 0.25</p></div>
+              <div class="fl-item"><code>logspace(0,2,3)</code><p>指数均匀再 10^x → 1,10,100</p></div>
+              <div class="fl-item"><code>range(0,5)</code><p>旧接口且含终点；已废弃，改用 arange</p></div>
+
+              <div class="fl-sec">*_like · 对齐已有张量 x</div>
+              <div class="fl-item"><code>zeros_like(x)</code><p>同规格，全 0</p></div>
+              <div class="fl-item"><code>ones_like(x)</code><p>同规格，全 1</p></div>
+              <div class="fl-item"><code>full_like(x, 7)</code><p>同规格，全部填 7</p></div>
+              <div class="fl-item"><code>empty_like(x)</code><p>同规格，内存未初始化</p></div>
+              <div class="fl-item"><code>rand_like(x)</code><p>同规格，均匀 U(0,1)</p></div>
+              <div class="fl-item"><code>randn_like(x)</code><p>同规格，标准正态 N(0,1)</p></div>
+              <div class="fl-item"><code>randint_like(x,0,10)</code><p>同规格，整数在 [0,10)</p></div>
+            </div>
+
+            <div class="footer"><span>先懂含义，再背名字</span><span class="pg">4 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 05 ATTRS ========== -->
+    <div class="card-wrap" data-name="w1d1-05-attrs">
+      <div class="card-tools"><span class="card-label">05 · 四属性</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Inspect</div>
+              <span class="pill">Attrs</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+            <p class="kicker">Four Fields</p>
+            <h2>张量<br><em>四属性</em></h2>
+            <p class="note-text" style="margin-top:18px">
+              调试口诀：
+              <strong>shape → dtype → device → requires_grad</strong>。
+            </p>
+
+            <div class="viz" style="padding:16px; margin:6px 0 16px">
+              <span class="viz-label">护照 · 四栏</span>
+              <svg viewBox="0 0 920 280" xmlns="http://www.w3.org/2000/svg">
+                <!-- center -->
+                <rect x="330" y="90" width="260" height="100" rx="24" fill="#2563eb"/>
+                <text x="460" y="140" text-anchor="middle" fill="#fff" font-size="28" font-weight="800">Tensor</text>
+                <text x="460" y="172" text-anchor="middle" fill="#bfdbfe" font-size="18" font-family="IBM Plex Mono,monospace">四个常看属性</text>
+
+                <!-- top: shape -->
+                <rect x="335" y="12" width="250" height="58" rx="16" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
+                <text x="460" y="36" text-anchor="middle" fill="#2563eb" font-size="18" font-weight="700" font-family="IBM Plex Mono,monospace">shape</text>
+                <text x="460" y="58" text-anchor="middle" fill="#0b1526" font-size="18">(2, 3)</text>
+                <path d="M460 70 V90" stroke="#93c5fd" stroke-width="3"/>
+
+                <!-- left: dtype -->
+                <rect x="40" y="100" width="220" height="80" rx="18" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
+                <text x="150" y="132" text-anchor="middle" fill="#2563eb" font-size="18" font-weight="700" font-family="IBM Plex Mono,monospace">dtype</text>
+                <text x="150" y="158" text-anchor="middle" fill="#0b1526" font-size="18">float32</text>
+                <path d="M260 140 H330" stroke="#93c5fd" stroke-width="3"/>
+
+                <!-- right: device -->
+                <rect x="660" y="100" width="220" height="80" rx="18" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
+                <text x="770" y="132" text-anchor="middle" fill="#2563eb" font-size="18" font-weight="700" font-family="IBM Plex Mono,monospace">device</text>
+                <text x="770" y="158" text-anchor="middle" fill="#0b1526" font-size="18">cpu / cuda</text>
+                <path d="M590 140 H660" stroke="#93c5fd" stroke-width="3"/>
+
+                <!-- bottom: requires_grad -->
+                <path d="M460 190 V210" stroke="#93c5fd" stroke-width="3"/>
+                <rect x="300" y="210" width="320" height="52" rx="16" fill="#0b1526"/>
+                <text x="460" y="243" text-anchor="middle" fill="#6ee7b7" font-size="18" font-family="IBM Plex Mono,monospace">requires_grad = False</text>
+              </svg>
+            </div>
+
+            <ul class="bullet-notes">
+              <li><strong>shape</strong>：几个维度、每一维多大。例 (2,3) = 2 行 3 列。</li>
+              <li><strong>dtype</strong>：存什么类型。训练常用 float32；索引常用 int64。</li>
+              <li><strong>device</strong>：数据住哪。<strong>cpu</strong>=内存；<strong>cuda</strong>=显卡显存。默认多在 CPU。</li>
+              <li><strong>requires_grad</strong>：要不要进计算图。参数常 True；数据默认 False。</li>
+            </ul>
+
+            <div class="code">t = torch.randn(2, 3)              <span class="c"># 默认 cpu</span>
+print(t.shape, t.dtype, t.device, t.requires_grad)
+t = t.to("cuda")                   <span class="c"># 有 GPU 时再搬</span></div>
+
+
+            <div class="footer"><span>shape → dtype → device → grad</span><span class="pg">5 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 06 QUIZ ========== -->
+    <div class="card-wrap" data-name="w1d1-06-quiz">
+      <div class="card-tools"><span class="card-label">06 · 自测题</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card card-quiz">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Self Check</div>
+              <span class="pill">Quiz</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+            <p class="kicker">Self Check</p>
+            <h2>张量<br><em>自测</em></h2>
+            <p class="note-text">先答完再翻第 7 张。能讲清比能选对更重要。</p>
+
+            <div class="quiz-head">
+              <div class="quiz-rules">
+                <span>闭卷</span>
+                <span>不限时</span>
+                <span>先写后对</span>
+              </div>
+            </div>
+
+            <div class="quiz-list">
+              <div class="quiz-item">
+                <div class="qside"><div class="no">1</div><div class="tag">定义</div></div>
+                <div class="qbody">
+                  <p class="qtext">用一句话定义：什么是张量？向量、矩阵和它是什么关系？</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+              <div class="quiz-item">
+                <div class="qside"><div class="no">2</div><div class="tag">创建</div></div>
+                <div class="qbody">
+                  <p class="qtext"><code>torch.tensor([2, 3])</code> 与 <code>torch.zeros(2, 3)</code> 的 shape？为何不能写 <code>torch.tensor(2, 3)</code>？</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+              <div class="quiz-item">
+                <div class="qside"><div class="no">3</div><div class="tag">随机</div></div>
+                <div class="qbody">
+                  <p class="qtext"><code>rand</code> 和 <code>randn</code> 有什么区别？各属于什么分布？</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+              <div class="quiz-item">
+                <div class="qside"><div class="no">4</div><div class="tag">序列</div></div>
+                <div class="qbody">
+                  <p class="qtext"><code>arange(0,10,2)</code> 与 <code>linspace(0,1,5)</code>：谁含终点？各输出什么？</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+              <div class="quiz-item">
+                <div class="qside"><div class="no">5</div><div class="tag">属性</div></div>
+                <div class="qbody">
+                  <p class="qtext">调试时按什么顺序读四个属性？<code>device</code> 不一致会怎样？</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+              <div class="quiz-item">
+                <div class="qside"><div class="no">6</div><div class="tag">Shape</div></div>
+                <div class="qbody">
+                  <p class="qtext"><code>tensor([[1],[2]])</code> 的 shape？<code>randn(2,3,4)</code> 是几层、每层多大？</p>
+                  <p class="hint">提示：从左到右 = 从外到内；二维是 (行, 列)</p>
+                  <div class="blank"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="quiz-foot-tip"><strong>下一张</strong>是参考答案。答不上来的，回第 2–5 张补漏。</div>
+
+            <div class="footer"><span>先答再对，才算学过</span><span class="pg">6 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- ========== 07 ANSWERS ========== -->
+    <div class="card-wrap" data-name="w1d1-07-answers">
+      <div class="card-tools"><span class="card-label">07 · 参考答案</span><button class="btn" type="button" data-dl>下载</button></div>
+      <div class="stage">
+        <article class="card card-answers">
+          <div class="bg"></div><div class="bg-grid"></div><div class="orb a"></div><div class="orb b"></div>
+          <div class="inner">
+            <div class="top">
+              <div class="brand"><span class="mark">PT</span> Answer Key</div>
+              <span class="pill">Keys</span>
+            </div>
+            <div class="step-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+            <p class="kicker">Answer Key</p>
+            <h2>对照答案<br><em>查漏补缺</em></h2>
+            <p class="note-text">对完把不会的写进困惑本。能复述比看懂更重要。</p>
+
+            <div class="ans-head">
+
+              <div class="ans-rules">
+                <span>先自测</span>
+                <span>再对照</span>
+                <span>标困惑</span>
+              </div>
+            </div>
+
+            <div class="ans-list">
+              <div class="ans-item">
+                <div class="aside"><div class="ano">1</div><div class="tag">定义</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">张量定义</p>
+                  <p class="abody">张量 = <strong>带 shape 的多维数字数组</strong>。向量、矩阵都是它的特例。</p>
+                </div>
+              </div>
+              <div class="ans-item">
+                <div class="aside"><div class="ano">2</div><div class="tag">创建</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">创建分流</p>
+                  <p class="abody"><code>tensor([2,3])</code> → <strong>(2,)</strong>；<code>zeros(2,3)</code> → <strong>(2,3)</strong>。<code>tensor(2,3)</code> 非法：那是两个参数，不是 shape。</p>
+                </div>
+              </div>
+              <div class="ans-item">
+                <div class="aside"><div class="ano">3</div><div class="tag">随机</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">rand vs randn</p>
+                  <p class="abody"><code>rand</code>：均匀 <strong>U(0,1)</strong>，值在 0～1。<code>randn</code>：标准正态 <strong>N(0,1)</strong>，均值 0，可负。</p>
+                </div>
+              </div>
+              <div class="ans-item">
+                <div class="aside"><div class="ano">4</div><div class="tag">序列</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">arange / linspace</p>
+                  <p class="abody"><code>arange(0,10,2)</code>：含头<strong>不含尾</strong> → 0,2,4,6,8。<code>linspace(0,1,5)</code>：<strong>两端都含</strong> → 0…1 步长 0.25。</p>
+                </div>
+              </div>
+              <div class="ans-item">
+                <div class="aside"><div class="ano">5</div><div class="tag">属性</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">四属性 + device</p>
+                  <p class="abody">顺序：<strong>shape → dtype → device → requires_grad</strong>。device 不一致会报错；GPU 需 <code>.to("cuda")</code>。</p>
+                </div>
+              </div>
+              <div class="ans-item">
+                <div class="aside"><div class="ano">6</div><div class="tag">Shape</div></div>
+                <div class="abody-wrap">
+                  <p class="atitle">读 shape</p>
+                  <p class="abody"><code>tensor([[1],[2]])</code> → <strong>(2,1)</strong>，不是 (2,)。<code>randn(2,3,4)</code> = <strong>2 层 × 3×4</strong>，不是 4 层。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="ans-foot-tip"><strong>NEXT · W1 D2</strong>　shape 与变形：view / reshape / permute / squeeze。预埋：什么时候 view 会失败？</div>
+
+            <div class="footer"><span>Day 1 · 收工</span><span class="pg">7 / 7</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+
+<div class="toast" id="toast">已开始下载</div>
+
+<script>
+(function () {
+  const status = document.getElementById("status");
+  const toast = document.getElementById("toast");
+  const gallery = document.getElementById("gallery");
+
+  function setStatus(t) { status.textContent = t || ""; }
+  function showToast(t) {
+    toast.textContent = t;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  function fitStages() {
+    document.querySelectorAll(".stage").forEach((stage) => {
+      const card = stage.querySelector(".card");
+      if (!card) return;
+      card.style.transform = `scale(${stage.clientWidth / 1080})`;
+    });
+  }
+
+  async function renderCard(card) {
+    const stage = card.closest(".stage");
+    const prev = card.style.transform;
+    card.style.transform = "none";
+    card.style.position = "relative";
+    if (stage) {
+      stage.style.width = "1080px";
+      stage.style.height = "1920px";
+      stage.style.maxWidth = "none";
+      stage.style.aspectRatio = "auto";
+    }
+    try {
+      return await html2canvas(card, {
+        scale: 1, width: 1080, height: 1920,
+        windowWidth: 1080, windowHeight: 1920,
+        backgroundColor: "#ffffff", useCORS: true, logging: false,
+      });
+    } finally {
+      card.style.transform = prev || "";
+      card.style.position = "absolute";
+      if (stage) {
+        stage.style.width = "";
+        stage.style.height = "";
+        stage.style.maxWidth = "";
+        stage.style.aspectRatio = "";
+      }
+      fitStages();
+    }
+  }
+
+  function downloadCanvas(canvas, filename) {
+    const a = document.createElement("a");
+    a.download = filename;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  }
+
+  async function downloadOne(wrap) {
+    const card = wrap.querySelector(".card");
+    const name = wrap.dataset.name || "card";
+    setStatus(`正在导出 ${name}.png …`);
+    showToast("正在生成图片…");
+    const canvas = await renderCard(card);
+    downloadCanvas(canvas, `${name}.png`);
+    setStatus(`已下载 ${name}.png`);
+    showToast("下载完成");
+  }
+
+  async function downloadAll() {
+    const btn = document.getElementById("btnDownloadAll");
+    const wraps = [...gallery.querySelectorAll(".card-wrap")];
+    btn.disabled = true;
+    try {
+      for (let i = 0; i < wraps.length; i++) {
+        setStatus(`正在导出 ${i + 1}/${wraps.length} …`);
+        await downloadOne(wraps[i]);
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      setStatus(`全部 ${wraps.length} 张已导出`);
+      showToast("全部下载完成");
+    } catch (err) {
+      console.error(err);
+      setStatus("导出失败");
+      showToast("导出失败");
+    } finally {
+      btn.disabled = false;
+      fitStages();
+    }
+  }
+
+  gallery.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-dl]");
+    if (!btn) return;
+    downloadOne(btn.closest(".card-wrap")).catch(console.error);
+  });
+  document.getElementById("btnDownloadAll").addEventListener("click", downloadAll);
+  document.getElementById("btnPreviewScale").addEventListener("click", () => {
+    fitStages(); showToast("已重新适配预览");
+  });
+  window.addEventListener("resize", fitStages);
+  if (document.fonts?.ready) document.fonts.ready.then(fitStages);
+  fitStages();
+})();
+</script>
+</body>
+</html>

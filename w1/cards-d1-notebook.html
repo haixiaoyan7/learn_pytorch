@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyTorch D1 · 设计师笔记本知识卡片</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap");
+
+:root{
+  --ink:#26272b;
+  --sub:#6f6a63;
+  --paper:#efe9dd;
+  --sheet:#faf6ee;
+  --line:#ded4c3;
+  --rule:#e7ddcb;
+  --terra:#b5643c;
+  --terra-soft:#f0dccf;
+  --sage:#5f7361;
+  --sage-soft:#e0e6dd;
+  --gold:#c69a55;
+  --code:#2c2823;
+}
+*{ box-sizing:border-box; }
+body{
+  margin:0; min-height:100vh; color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,sans-serif;
+  background:
+    radial-gradient(circle at 85% 6%, rgba(181,100,60,.10), transparent 30%),
+    var(--paper);
+}
+button{ font:inherit; }
+.shell{ max-width:1320px; margin:auto; padding:32px 22px 74px; }
+.toolbar{ display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-bottom:24px; }
+.toolbar small{ display:block; margin-bottom:9px; font:500 12px "DM Mono",monospace; letter-spacing:.22em; color:var(--terra); text-transform:uppercase; }
+.toolbar h1{ margin:0; font-family:"Noto Serif SC",serif; font-size:40px; font-weight:900; letter-spacing:-.02em; }
+.toolbar p{ margin:9px 0 0; color:var(--sub); font-size:14px; }
+.actions{ display:flex; gap:10px; flex-wrap:wrap; }
+.btn{ border:1px solid var(--ink); border-radius:10px; background:var(--sheet); color:var(--ink); padding:10px 16px; cursor:pointer; font-weight:700; }
+.btn.primary{ background:var(--ink); color:#f7f2e8; }
+.btn:disabled{ opacity:.5; cursor:wait; }
+.sequence{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
+.sequence span{ padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:rgba(250,246,238,.7); font:500 12px "DM Mono",monospace; color:var(--sub); }
+.gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:32px; }
+.wrap{ display:flex; flex-direction:column; gap:11px; }
+.wrap-head{ display:flex; align-items:center; justify-content:space-between; }
+.wrap-head span{ font:500 12px "DM Mono",monospace; color:var(--sub); }
+.wrap-head .btn{ padding:7px 12px; font-size:12px; border-radius:8px; }
+
+.stage{
+  width:100%; max-width:340px; aspect-ratio:9/16; margin:auto;
+  position:relative; overflow:hidden; border-radius:8px;
+  border:1px solid var(--line); background:var(--sheet);
+  box-shadow:0 24px 60px rgba(45,38,30,.16);
+}
+.poster{ width:1080px; height:1920px; position:absolute; inset:0; transform-origin:top left; overflow:hidden; background:var(--sheet); }
+.stage .poster{ transform:scale(calc(340 / 1080)); }
+@media (max-width:380px){ .stage{ max-width:300px; } .stage .poster{ transform:scale(calc(300 / 1080)); } }
+
+/* Notebook sheet system */
+.sheet{
+  position:absolute; inset:0; z-index:0;
+  background:
+    linear-gradient(var(--sheet), var(--sheet)),
+    repeating-linear-gradient(var(--sheet) 0 63px, var(--rule) 63px 64px);
+}
+.margin-line{ position:absolute; top:0; bottom:0; left:108px; width:2px; background:rgba(181,100,60,.34); z-index:1; }
+.punch{ position:absolute; left:42px; width:26px; height:26px; border-radius:50%; background:rgba(45,38,30,.10); z-index:1; }
+.grain{ position:absolute; inset:0; z-index:1; pointer-events:none;
+  background-image:radial-gradient(rgba(45,38,30,.05) .8px,transparent .8px); background-size:26px 26px; opacity:.5; }
+
+.page{ position:relative; z-index:2; height:100%; display:flex; flex-direction:column; padding:70px 74px 66px 148px; }
+.mast{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+.brand{ display:flex; align-items:center; gap:14px; font-family:"Noto Serif SC",serif; font-weight:700; font-size:25px; }
+.seal{ width:52px; height:52px; border-radius:50%; border:2px solid var(--terra); color:var(--terra);
+  display:grid; place-items:center; font:500 15px "DM Mono",monospace; letter-spacing:.02em; }
+.stamp{ font:500 18px "DM Mono",monospace; color:var(--sub); border:1px dashed var(--line); border-radius:8px; padding:8px 14px; }
+
+.kick{ margin:0 0 12px; font:500 20px "DM Mono",monospace; letter-spacing:.16em; color:var(--terra); text-transform:uppercase; }
+h2.title{ margin:0; font-family:"Noto Serif SC",serif; font-weight:900; font-size:70px; line-height:1.08; letter-spacing:-.02em; }
+h2.title em{ font-style:normal; color:var(--terra); position:relative; }
+h2.title em::after{ content:""; position:absolute; left:0; right:0; bottom:6px; height:14px; background:var(--terra-soft); z-index:-1; }
+.lead{ margin:22px 0 0; font-size:28px; line-height:1.6; color:var(--sub); max-width:800px; }
+.foot{ margin-top:auto; padding-top:22px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;
+  font:500 19px "DM Mono",monospace; color:var(--sub); }
+.foot .pg{ font-family:"Noto Serif SC",serif; font-weight:700; color:var(--terra); font-size:24px; }
+
+.section-label{ display:flex; align-items:center; gap:14px; margin:26px 0 16px; }
+.section-label span{ font-family:"Noto Serif SC",serif; font-weight:700; font-size:27px; }
+.section-label i{ flex:1; height:1px; background:var(--line); }
+.section-label .idx{ width:40px; height:40px; border-radius:8px; background:var(--ink); color:var(--sheet); display:grid; place-items:center; font:500 18px "DM Mono",monospace; }
+
+.callout{ display:flex; gap:16px; align-items:flex-start; background:#f3ede1; border-radius:14px; padding:20px 22px; font-size:23px; line-height:1.5; border:1px solid var(--line); }
+.callout .mark{ width:40px; height:40px; flex-shrink:0; border-radius:9px; background:var(--ink); color:var(--sheet); display:grid; place-items:center; font-weight:700; font-family:"Noto Serif SC",serif; }
+.callout.warn{ background:var(--terra-soft); border-color:transparent; }
+.callout.warn .mark{ background:var(--terra); }
+.callout strong{ color:var(--ink); }
+
+/* Cover */
+.cover .page{ padding-top:74px; }
+.cover .kick{ font-size:24px; }
+h2.cover-title{ font-family:"Noto Serif SC",serif; font-weight:900; font-size:118px; line-height:1.02; letter-spacing:-.03em; margin:24px 0 0; }
+h2.cover-title em{ font-style:normal; color:var(--terra); }
+.cover-illu{ margin:44px 0 0; }
+.cover-tags{ display:flex; flex-wrap:wrap; gap:12px; margin-top:44px; }
+.cover-tags span{ border:1px solid var(--line); border-radius:9px; padding:11px 18px; background:rgba(250,246,238,.6);
+  font:500 21px "DM Mono",monospace; color:var(--sage); }
+.hand{ position:absolute; right:110px; top:250px; font-family:"Noto Serif SC",serif; font-style:italic; font-size:30px; color:var(--gold); transform:rotate(-8deg); }
+
+/* Dimension ladder */
+.dim-list{ display:grid; gap:14px; margin:20px 0 18px; }
+.dim{ display:grid; grid-template-columns:78px 220px 1fr; align-items:center; gap:20px; padding:16px 22px; min-height:132px;
+  background:var(--sheet); border:1px solid var(--line); border-radius:14px; }
+.dim .lv{ font-family:"Noto Serif SC",serif; font-weight:900; font-size:34px; color:var(--terra); }
+.dim .art{ display:flex; align-items:center; min-height:88px; }
+.dim strong{ display:block; font-size:27px; font-family:"Noto Serif SC",serif; }
+.dim small{ font:500 20px "DM Mono",monospace; color:var(--sub); }
+
+/* Fork · vertical stack so code stays one line */
+.fork{ display:flex; flex-direction:column; gap:0; margin:22px 0 20px; }
+.branch{ border:1px solid var(--line); border-radius:16px; background:var(--sheet); padding:22px 24px; }
+.branch.b{ background:#f3ede1; }
+.branch .no{ font:500 17px "DM Mono",monospace; color:var(--terra); letter-spacing:.1em; }
+.branch h3{ margin:10px 0 6px; font-family:"Noto Serif SC",serif; font-size:32px; }
+.branch p{ margin:0 0 14px; font-size:22px; line-height:1.45; color:var(--sub); }
+.branch .code{ margin-top:2px; font-size:20px; line-height:1.7; padding:48px 22px 18px; white-space:pre; }
+.mid{ display:flex; align-items:center; justify-content:center; padding:12px 0; }
+.mid .knot{ width:56px; height:56px; border-radius:50%; border:2px solid var(--terra); color:var(--terra); display:grid; place-items:center; font-family:"Noto Serif SC",serif; font-weight:700; font-size:20px; background:var(--sheet); }
+.key3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.key3 div{ border-top:2px solid var(--ink); padding:14px 4px 0; font-size:21px; color:var(--sub); line-height:1.4; }
+.key3 b{ display:block; font-family:"Noto Serif SC",serif; color:var(--ink); font-size:24px; margin-bottom:4px; }
+
+/* Factory index */
+.fboard{ display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:22px; }
+.fg{ border:1px solid var(--line); border-radius:14px; background:var(--sheet); overflow:hidden; }
+.fg.wide{ grid-column:1/-1; }
+.fg h3{ margin:0; padding:13px 18px; display:flex; align-items:center; gap:10px; background:#f0e7d8;
+  font:500 19px "DM Mono",monospace; color:var(--terra); border-bottom:1px solid var(--line); }
+.fg .row{ display:grid; grid-template-columns:180px 1fr; gap:12px; padding:10px 16px; border-top:1px solid var(--rule); }
+.fg .row:first-of-type{ border-top:0; }
+.fg dt{ font:500 18px "DM Mono",monospace; color:var(--ink); }
+.fg dd{ margin:0; font-size:19px; color:var(--sub); }
+.fg dl{ margin:0; }
+.cloud{ display:flex; flex-wrap:wrap; gap:9px; padding:15px 16px 18px; }
+.cloud code{ padding:6px 10px; border-radius:8px; background:var(--terra-soft); color:var(--terra); font:500 17px "DM Mono",monospace; border:1px solid rgba(181,100,60,.18); }
+
+/* Attributes */
+.passport{ margin:22px 0 20px; border:1px solid var(--line); border-radius:16px; background:var(--sheet); overflow:hidden; }
+.passport .ph{ display:flex; align-items:center; gap:18px; padding:22px 24px; border-bottom:1px dashed var(--line); background:#f3ede1; }
+.passport .ph .av{ width:74px; height:74px; }
+.passport .ph b{ font-family:"Noto Serif SC",serif; font-size:32px; }
+.passport .ph span{ display:block; font:500 18px "DM Mono",monospace; color:var(--sub); margin-top:4px; }
+.fields{ display:grid; grid-template-columns:1fr 1fr; }
+.field{ padding:20px 24px; border-top:1px solid var(--rule); border-right:1px solid var(--rule); display:flex; gap:16px; align-items:flex-start; }
+.field:nth-child(2n){ border-right:0; }
+.field .ic{ width:46px; height:46px; flex-shrink:0; }
+.field b{ display:block; font:500 21px "DM Mono",monospace; color:var(--terra); }
+.field p{ margin:5px 0 0; font-size:21px; line-height:1.4; color:var(--sub); }
+/* macOS terminal / compiler window */
+.code{
+  position:relative; display:block; background:#1c1c1e; color:#f5f5f7;
+  border-radius:14px; padding:52px 22px 20px;
+  font:500 21px/1.65 "DM Mono",monospace;
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 14px 32px rgba(45,38,30,.18);
+  overflow:hidden;
+}
+.code::before{
+  content:""; position:absolute; top:18px; left:20px;
+  width:12px; height:12px; border-radius:50%; background:#ff5f57;
+  box-shadow:20px 0 0 #febc2e, 40px 0 0 #28c840;
+}
+.code::after{
+  content:""; position:absolute; top:44px; left:0; right:0; height:1px;
+  background:rgba(255,255,255,.08);
+}
+.code .c{ color:#8e8e93; }
+.code .k{ color:#64d2ff; }
+.code .s{ color:#32d74b; }
+.code .f{ color:#bf5af2; }
+
+/* Quiz + answers */
+.exam-meta{ display:flex; justify-content:space-between; align-items:center; margin:20px 0 16px; padding:16px 20px;
+  border:1px solid var(--line); border-radius:12px; background:#f3ede1; }
+.exam-meta b{ font-family:"Noto Serif SC",serif; font-size:26px; }
+.exam-meta span{ font:500 18px "DM Mono",monospace; color:var(--sub); }
+
+/* Card 06 · notebook worksheet */
+.quiz-sheet{ flex:1; display:flex; flex-direction:column; gap:0; margin-top:18px; min-height:0; }
+.quiz-bar{ display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:14px 18px; margin-bottom:8px; border-radius:12px; background:#f3ede1; border:1px solid var(--line); }
+.quiz-bar .left{ display:flex; align-items:center; gap:14px; }
+.quiz-bar .badge{ width:48px; height:48px; border-radius:50%; background:var(--terra); color:#faf6ee;
+  display:grid; place-items:center; font:700 20px "Noto Serif SC",serif; }
+.quiz-bar b{ display:block; font-family:"Noto Serif SC",serif; font-size:24px; }
+.quiz-bar small{ font:500 16px "DM Mono",monospace; color:var(--sub); }
+.quiz-bar .hint{ font:500 16px "DM Mono",monospace; color:var(--sage); border:1px dashed var(--sage);
+  border-radius:8px; padding:8px 14px; white-space:nowrap; }
+.qlist{ flex:1; display:flex; flex-direction:column; gap:0; }
+.qi{ flex:1; display:grid; grid-template-columns:56px 1fr; gap:16px; align-items:start;
+  padding:18px 6px 14px; border-bottom:1px solid var(--rule); min-height:0; }
+.qi:last-child{ border-bottom:0; }
+.qi .no{ width:48px; height:48px; border-radius:50%; border:2px solid var(--ink); color:var(--ink);
+  display:grid; place-items:center; font-family:"Noto Serif SC",serif; font-weight:700; font-size:22px; margin-top:2px; }
+.qi .body{ display:flex; flex-direction:column; gap:10px; min-height:100%; }
+.qi .tag{ display:inline-flex; align-self:flex-start; font:500 15px "DM Mono",monospace; letter-spacing:.08em;
+  color:var(--terra); background:var(--terra-soft); border-radius:6px; padding:4px 10px; }
+.qi p{ margin:0; font-size:24px; line-height:1.45; }
+.qi code{ font:500 20px "DM Mono",monospace; color:var(--terra); }
+.qi .lines{ margin-top:auto; display:flex; flex-direction:column; gap:18px; padding-top:8px; }
+.qi .lines i{ display:block; height:0; border-bottom:1.5px dashed rgba(181,100,60,.35); }
+
+/* Card 07 · answer sheet (mirrors quiz vertical list) */
+.ans-sheet{ flex:1; display:flex; flex-direction:column; gap:0; margin-top:18px; min-height:0; }
+.alist{ flex:1; display:flex; flex-direction:column; gap:0; }
+.ai{ flex:1; display:grid; grid-template-columns:56px 1fr; gap:16px; align-items:start;
+  padding:16px 6px; border-bottom:1px solid var(--rule); min-height:0; }
+.ai:last-child{ border-bottom:0; }
+.ai .no{ width:48px; height:48px; border-radius:50%; border:2px solid var(--terra); color:var(--terra);
+  display:grid; place-items:center; font-family:"Noto Serif SC",serif; font-weight:700; font-size:22px; margin-top:2px; background:var(--terra-soft); }
+.ai .body{ display:flex; flex-direction:column; gap:8px; justify-content:center; min-height:100%; }
+.ai .tag{ display:inline-flex; align-self:flex-start; font:500 15px "DM Mono",monospace; letter-spacing:.08em;
+  color:var(--sage); background:var(--sage-soft); border-radius:6px; padding:4px 10px; }
+.ai h3{ margin:0; font-family:"Noto Serif SC",serif; font-size:26px; font-weight:700; }
+.ai p{ margin:0; font-size:22px; line-height:1.45; color:var(--sub); }
+.ai code{ font:500 20px "DM Mono",monospace; color:var(--terra); }
+.ai strong{ color:var(--ink); }
+.closing{ margin-top:14px; padding:18px 22px; border-radius:13px; background:var(--ink); color:var(--sheet); font-size:22px; }
+.closing b{ color:var(--gold); }
+
+.toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#f7f2e8;
+  border-radius:10px; padding:11px 18px; opacity:0; pointer-events:none; transition:.2s; }
+.toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="toolbar">
+    <div>
+      <small>Designer notebook · edition III</small>
+      <h1>PyTorch D1 · 设计师笔记本版</h1>
+      <p>米纸横线本 + 装订孔 + 衬线标题，配矢量线描插图，优雅高级、信息清晰。</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="fitBtn">重新适配</button>
+      <button class="btn primary" id="allBtn">下载全部 PNG</button>
+    </div>
+  </header>
+  <nav class="sequence">
+    <span>01 封面</span><span>02 维度</span><span>03 创建</span>
+    <span>04 工厂</span><span>05 属性</span><span>06 自测</span><span>07 答案</span>
+  </nav>
+
+  <section class="gallery" id="gallery">
+
+    <!-- 01 COVER -->
+    <div class="wrap" data-name="nb-01-cover">
+      <div class="wrap-head"><span>01 · COVER</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster cover">
+          <div class="sheet"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:520px"></div>
+          <div class="punch" style="top:890px"></div><div class="punch" style="top:1260px"></div><div class="punch" style="top:1630px"></div>
+          <div class="margin-line"></div><div class="grain"></div>
+          <div class="page">
+            <header class="mast">
+              <div class="brand"><span class="seal">PT</span> PyTorch Notebook</div>
+              <span class="stamp">W1 · D1</span>
+            </header>
+            <p class="kick">Day 1 · Tensor Basics</p>
+            <h2 class="cover-title">张量是什么<br><em>如何创建</em></h2>
+            <div class="cover-illu">
+              <svg width="620" height="360" viewBox="0 0 620 360" fill="none">
+                <!-- isometric tensor stack, line-art -->
+                <g stroke="#26272b" stroke-width="3" stroke-linejoin="round">
+                  <path d="M120 150 L250 90 L470 150 L340 210 Z" fill="#f0dccf"/>
+                  <path d="M120 150 L120 230 L340 290 L340 210 Z" fill="#faf6ee"/>
+                  <path d="M470 150 L470 230 L340 290 L340 210 Z" fill="#efe7d9"/>
+                </g>
+                <g stroke="#b5643c" stroke-width="3">
+                  <line x1="205" y1="150" x2="205" y2="235"/>
+                  <line x1="290" y1="150" x2="290" y2="257"/>
+                  <line x1="380" y1="150" x2="380" y2="257"/>
+                  <line x1="165" y1="169" x2="385" y2="169" opacity=".5"/>
+                </g>
+                <!-- annotation -->
+                <g stroke="#5f7361" stroke-width="2" stroke-dasharray="6 7">
+                  <path d="M470 150 C540 130 560 175 528 205"/>
+                </g>
+                <text x="486" y="250" font-family="DM Mono, monospace" font-size="26" fill="#5f7361">shape</text>
+                <circle cx="250" cy="90" r="8" fill="#b5643c"/>
+              </svg>
+            </div>
+            <p class="lead">从「是什么」到「怎么建」——把 Tensor 第一块地基画清楚、记扎实。</p>
+            <div class="cover-tags"><span>0D → 3D</span><span>创建分流</span><span>工厂函数</span><span>四属性</span></div>
+            <footer class="foot"><span>Designer notebook cards</span><span class="pg">1 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 02 DIMENSIONS -->
+    <div class="wrap" data-name="nb-02-dimensions">
+      <div class="wrap-head"><span>02 · DIMENSIONS</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> Visual Note</div><span class="stamp">概念</span></header>
+            <p class="kick">Dimensions</p>
+            <h2 class="title">维度就是<br><em>套了几层</em></h2>
+            <p class="lead">读 shape：从左到右 = 从外到内。二维矩阵写作 (行, 列)。</p>
+            <div class="dim-list">
+              <div class="dim">
+                <span class="lv">0D</span>
+                <div class="art">
+                  <svg width="150" height="70" viewBox="0 0 150 70"><circle cx="40" cy="35" r="16" fill="#b5643c"/></svg>
+                </div>
+                <div><strong>标量</strong><small>shape = ()</small></div>
+              </div>
+              <div class="dim">
+                <span class="lv">1D</span>
+                <div class="art">
+                  <svg width="200" height="70" viewBox="0 0 200 70">
+                    <g stroke="#26272b" stroke-width="2.5" fill="#f0dccf">
+                      <rect x="8" y="20" width="44" height="44" rx="8"/><rect x="60" y="20" width="44" height="44" rx="8"/><rect x="112" y="20" width="44" height="44" rx="8"/>
+                    </g>
+                  </svg>
+                </div>
+                <div><strong>向量</strong><small>shape = (3,)</small></div>
+              </div>
+              <div class="dim">
+                <span class="lv">2D</span>
+                <div class="art">
+                  <svg width="200" height="90" viewBox="0 0 200 90">
+                    <g stroke="#26272b" stroke-width="2.5" fill="#f0dccf">
+                      <rect x="8" y="6" width="40" height="34" rx="6"/><rect x="54" y="6" width="40" height="34" rx="6"/><rect x="100" y="6" width="40" height="34" rx="6"/>
+                      <rect x="8" y="46" width="40" height="34" rx="6"/><rect x="54" y="46" width="40" height="34" rx="6"/><rect x="100" y="46" width="40" height="34" rx="6"/>
+                    </g>
+                  </svg>
+                </div>
+                <div><strong>2 行 × 3 列</strong><small>shape = (2, 3)</small></div>
+              </div>
+              <div class="dim">
+                <span class="lv">3D</span>
+                <div class="art">
+                  <svg width="200" height="96" viewBox="0 0 200 96">
+                    <g stroke="#26272b" stroke-width="2.5">
+                      <rect x="34" y="8" width="120" height="60" rx="8" fill="#efe7d9"/>
+                      <rect x="20" y="26" width="120" height="60" rx="8" fill="#f0dccf"/>
+                    </g>
+                    <g stroke="#b5643c" stroke-width="2">
+                      <line x1="60" y1="26" x2="60" y2="86"/><line x1="100" y1="26" x2="100" y2="86"/>
+                      <line x1="20" y1="46" x2="140" y2="46"/><line x1="20" y1="66" x2="140" y2="66"/>
+                    </g>
+                  </svg>
+                </div>
+                <div><strong>2 层 × 3×4</strong><small>shape = (2, 3, 4)</small></div>
+              </div>
+            </div>
+            <div class="callout warn"><span class="mark">!</span><div><strong>易混：</strong>(2,) 是长度 2 的向量；(2,1) 是 2 行 1 列的矩阵。</div></div>
+            <footer class="foot"><span>先建立坐标感</span><span class="pg">2 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 03 CREATE -->
+    <div class="wrap" data-name="nb-03-create">
+      <div class="wrap-head"><span>03 · CREATE</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> Decision Note</div><span class="stamp">创建</span></header>
+            <p class="kick">One decision first</p>
+            <h2 class="title" style="font-size:56px">动手前，<em>先问一句</em></h2>
+            <p class="lead">我手里已有具体数字，还是只有想要的 shape？</p>
+            <div class="fork">
+              <div class="branch">
+                <span class="no">PATH 01 · 已有数字</span>
+                <h3>参数是「值」</h3>
+                <p>把 Python 数字或列表转成张量。</p>
+                <div class="code">x = <span class="k">torch</span>.<span class="f">tensor</span>([[1, 2], [3, 4]])   <span class="c"># shape = (2, 2)</span></div>
+              </div>
+              <div class="mid"><span class="knot">或</span></div>
+              <div class="branch b">
+                <span class="no">PATH 02 · 只有 shape</span>
+                <h3>让工厂函数生成</h3>
+                <p>按尺寸生成 0、1、随机数或序列。</p>
+                <div class="code">z = <span class="k">torch</span>.<span class="f">zeros</span>(2, 3)
+r = <span class="k">torch</span>.<span class="f">randn</span>(2, 3)
+a = <span class="k">torch</span>.<span class="f">arange</span>(0, 10, 2)</div>
+              </div>
+            </div>
+            <div class="section-label"><span>三个关键区别</span><i></i></div>
+            <div class="key3">
+              <div><b>tensor([2,3])</b>值是 2、3，shape=(2,)</div>
+              <div><b>zeros(2,3)</b>尺寸 2×3，值全为 0</div>
+              <div><b>tensor(2,3)</b>报错：两个位置参数</div>
+            </div>
+            <footer class="foot"><span>有数据 / 只有 shape</span><span class="pg">3 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 04 FACTORIES -->
+    <div class="wrap" data-name="nb-04-factories">
+      <div class="wrap-head"><span>04 · FACTORIES</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> API Index</div><span class="stamp">工厂</span></header>
+            <p class="kick">Factory functions</p>
+            <h2 class="title">按用途<br><em>建一张索引</em></h2>
+            <p class="lead">函数名是工具，先记它解决哪一类问题。</p>
+            <div class="fboard">
+              <section class="fg">
+                <h3>填充值 · 按 shape</h3>
+                <dl>
+                  <div class="row"><dt>zeros(2,3)</dt><dd>全 0</dd></div>
+                  <div class="row"><dt>ones(2,3)</dt><dd>全 1</dd></div>
+                  <div class="row"><dt>full((2,3),7)</dt><dd>全部填 7</dd></div>
+                  <div class="row"><dt>empty(2,3)</dt><dd>只开内存</dd></div>
+                  <div class="row"><dt>eye(3)</dt><dd>单位矩阵</dd></div>
+                </dl>
+              </section>
+              <section class="fg">
+                <h3>随机数 · 按 shape</h3>
+                <dl>
+                  <div class="row"><dt>rand(2,3)</dt><dd>均匀 U(0,1)</dd></div>
+                  <div class="row"><dt>randn(2,3)</dt><dd>正态 N(0,1)</dd></div>
+                  <div class="row"><dt>randint(...)</dt><dd>整数 0～9</dd></div>
+                </dl>
+              </section>
+              <section class="fg wide">
+                <h3>一维区间</h3>
+                <dl>
+                  <div class="row"><dt>arange(0,10,2)</dt><dd>含头不含尾 → 0,2,4,6,8</dd></div>
+                  <div class="row"><dt>linspace(0,1,5)</dt><dd>两端都含，均匀取 5 点</dd></div>
+                  <div class="row"><dt>logspace(0,2,3)</dt><dd>指数均匀 → 1,10,100</dd></div>
+                  <div class="row"><dt>range(0,5)</dt><dd>已废弃，改用 arange</dd></div>
+                </dl>
+              </section>
+              <section class="fg wide">
+                <h3>*_like · 对齐已有张量 x</h3>
+                <div class="cloud">
+                  <code>zeros_like</code><code>ones_like</code><code>full_like</code>
+                  <code>empty_like</code><code>rand_like</code><code>randn_like</code><code>randint_like</code>
+                </div>
+              </section>
+            </div>
+            <div class="callout"><span class="mark">≈</span><div><strong>*_like：</strong>沿用 x 的 shape、device、dtype，只改填充方式。</div></div>
+            <footer class="foot"><span>先记分类，再按需查</span><span class="pg">4 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 05 ATTRIBUTES -->
+    <div class="wrap" data-name="nb-05-attributes">
+      <div class="wrap-head"><span>05 · ATTRIBUTES</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> Tensor Passport</div><span class="stamp">属性</span></header>
+            <p class="kick">Four fields</p>
+            <h2 class="title">拿到张量<br><em>先读四栏</em></h2>
+            <p class="lead">调试顺序：shape → dtype → device → requires_grad。</p>
+            <div class="passport">
+              <div class="ph">
+                <svg class="av" viewBox="0 0 74 74" fill="none">
+                  <rect x="6" y="6" width="62" height="62" rx="14" stroke="#26272b" stroke-width="3" fill="#f0dccf"/>
+                  <g stroke="#b5643c" stroke-width="3"><line x1="26" y1="6" x2="26" y2="68"/><line x1="48" y1="6" x2="48" y2="68"/><line x1="6" y1="27" x2="68" y2="27"/><line x1="6" y1="47" x2="68" y2="47"/></g>
+                </svg>
+                <div><b>Tensor</b><span>torch.randn(2, 3)</span></div>
+              </div>
+              <div class="fields">
+                <div class="field">
+                  <svg class="ic" viewBox="0 0 46 46" fill="none"><rect x="5" y="5" width="36" height="36" rx="8" stroke="#26272b" stroke-width="3"/><line x1="5" y1="20" x2="41" y2="20" stroke="#26272b" stroke-width="3"/><line x1="20" y1="5" x2="20" y2="41" stroke="#26272b" stroke-width="3"/></svg>
+                  <div><b>shape</b><p>(2,3)：2 行 3 列</p></div>
+                </div>
+                <div class="field">
+                  <svg class="ic" viewBox="0 0 46 46" fill="none"><path d="M12 33 L23 12 L34 33" stroke="#26272b" stroke-width="3" stroke-linecap="round"/><line x1="16" y1="27" x2="30" y2="27" stroke="#b5643c" stroke-width="3"/></svg>
+                  <div><b>dtype</b><p>float32：数值类型</p></div>
+                </div>
+                <div class="field">
+                  <svg class="ic" viewBox="0 0 46 46" fill="none"><rect x="6" y="10" width="16" height="26" rx="4" stroke="#26272b" stroke-width="3" fill="#f0dccf"/><rect x="26" y="10" width="14" height="26" rx="4" stroke="#b5643c" stroke-width="3" fill="#faf6ee"/></svg>
+                  <div><b>device</b><p>cpu / cuda：住哪</p></div>
+                </div>
+                <div class="field">
+                  <svg class="ic" viewBox="0 0 46 46" fill="none"><circle cx="23" cy="23" r="16" stroke="#26272b" stroke-width="3"/><path d="M23 13 V23 L31 28" stroke="#b5643c" stroke-width="3" stroke-linecap="round"/></svg>
+                  <div><b>requires_grad</b><p>是否追踪梯度</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="code">t = <span class="k">torch</span>.<span class="f">randn</span>(2, 3)          <span class="c"># 默认 cpu</span><br><span class="f">print</span>(t.shape, t.dtype, t.device, t.requires_grad)<br>t = t.<span class="f">to</span>(<span class="s">"cuda"</span>)               <span class="c"># 有 GPU 时再搬</span></div>
+            <div class="callout" style="margin-top:16px"><span class="mark">✓</span><div><strong>device 规则：</strong>模型与输入必须同一设备，否则直接报错。</div></div>
+            <footer class="foot"><span>打印比猜更快</span><span class="pg">5 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 06 QUIZ -->
+    <div class="wrap" data-name="nb-06-quiz">
+      <div class="wrap-head"><span>06 · SELF CHECK</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> Closed-book Test</div><span class="stamp">自测</span></header>
+            <p class="kick">Self check · 6 questions</p>
+            <h2 class="title" style="font-size:52px">合上笔记，<em>写下来</em></h2>
+            <div class="quiz-sheet">
+              <div class="quiz-bar">
+                <div class="left">
+                  <span class="badge">6</span>
+                  <div><b>闭卷自测</b><small>先答再对 · 下一张看答案</small></div>
+                </div>
+                <span class="hint">不限时</span>
+              </div>
+              <div class="qlist">
+                <div class="qi">
+                  <span class="no">1</span>
+                  <div class="body">
+                    <span class="tag">定义</span>
+                    <p>什么是张量？向量、矩阵与它是什么关系？</p>
+                    <div class="lines"><i></i><i></i></div>
+                  </div>
+                </div>
+                <div class="qi">
+                  <span class="no">2</span>
+                  <div class="body">
+                    <span class="tag">创建</span>
+                    <p><code>tensor([2,3])</code> 和 <code>zeros(2,3)</code> 的 shape？为何不能写 <code>tensor(2,3)</code>？</p>
+                    <div class="lines"><i></i><i></i></div>
+                  </div>
+                </div>
+                <div class="qi">
+                  <span class="no">3</span>
+                  <div class="body">
+                    <span class="tag">随机</span>
+                    <p><code>rand</code> 与 <code>randn</code> 的分布有何不同？</p>
+                    <div class="lines"><i></i></div>
+                  </div>
+                </div>
+                <div class="qi">
+                  <span class="no">4</span>
+                  <div class="body">
+                    <span class="tag">序列</span>
+                    <p><code>arange</code> 与 <code>linspace</code> 谁含终点？各输出什么？</p>
+                    <div class="lines"><i></i></div>
+                  </div>
+                </div>
+                <div class="qi">
+                  <span class="no">5</span>
+                  <div class="body">
+                    <span class="tag">属性</span>
+                    <p>四属性调试顺序？device 不一致会怎样？</p>
+                    <div class="lines"><i></i></div>
+                  </div>
+                </div>
+                <div class="qi">
+                  <span class="no">6</span>
+                  <div class="body">
+                    <span class="tag">Shape</span>
+                    <p><code>tensor([[1],[2]])</code> 的 shape？<code>randn(2,3,4)</code> 几层、每层多大？</p>
+                    <div class="lines"><i></i></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <footer class="foot"><span>先答再对，才算学过</span><span class="pg">6 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <!-- 07 ANSWERS -->
+    <div class="wrap" data-name="nb-07-answers">
+      <div class="wrap-head"><span>07 · ANSWERS</span><button class="btn" data-download>下载</button></div>
+      <div class="stage">
+        <article class="poster">
+          <div class="sheet"></div><div class="margin-line"></div>
+          <div class="punch" style="top:150px"></div><div class="punch" style="top:640px"></div><div class="punch" style="top:1130px"></div><div class="punch" style="top:1620px"></div>
+          <div class="grain"></div>
+          <div class="page">
+            <header class="mast"><div class="brand"><span class="seal">PT</span> Answer Key</div><span class="stamp">答案</span></header>
+            <p class="kick">Answer key · 6 solutions</p>
+            <h2 class="title" style="font-size:52px">对照答案，<em>查漏补缺</em></h2>
+            <div class="ans-sheet">
+              <div class="quiz-bar">
+                <div class="left">
+                  <span class="badge">✓</span>
+                  <div><b>6 题答案</b><small>对完标记困惑 · 能复述才算掌握</small></div>
+                </div>
+                <span class="hint">闭卷对照</span>
+              </div>
+              <div class="alist">
+                <div class="ai">
+                  <span class="no">1</span>
+                  <div class="body">
+                    <span class="tag">定义</span>
+                    <h3>张量定义</h3>
+                    <p>张量 = <strong>带 shape 的多维数字数组</strong>；向量、矩阵是特例。</p>
+                  </div>
+                </div>
+                <div class="ai">
+                  <span class="no">2</span>
+                  <div class="body">
+                    <span class="tag">创建</span>
+                    <h3>参数表达什么</h3>
+                    <p><code>tensor([2,3])</code> → (2,)；<code>zeros(2,3)</code> → (2,3)。前给值，后给 shape。</p>
+                  </div>
+                </div>
+                <div class="ai">
+                  <span class="no">3</span>
+                  <div class="body">
+                    <span class="tag">随机</span>
+                    <h3>均匀 vs 正态</h3>
+                    <p><code>rand</code> → U(0,1)；<code>randn</code> → N(0,1)，均值 0、可负。</p>
+                  </div>
+                </div>
+                <div class="ai">
+                  <span class="no">4</span>
+                  <div class="body">
+                    <span class="tag">序列</span>
+                    <h3>终点规则</h3>
+                    <p><code>arange</code> 含头不含尾；<code>linspace</code> 两端都含，按点数均分。</p>
+                  </div>
+                </div>
+                <div class="ai">
+                  <span class="no">5</span>
+                  <div class="body">
+                    <span class="tag">属性</span>
+                    <h3>四属性顺序</h3>
+                    <p><strong>shape → dtype → device → requires_grad</strong>；device 不一致报错。</p>
+                  </div>
+                </div>
+                <div class="ai">
+                  <span class="no">6</span>
+                  <div class="body">
+                    <span class="tag">Shape</span>
+                    <h3>从外到内</h3>
+                    <p>前者 <strong>(2,1)</strong>；后者 <strong>2 层 × 3×4</strong>，不是 4 层。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="closing"><b>NEXT · W1 D2</b>　shape 与变形：view / reshape / permute / squeeze。</div>
+            </div>
+            <footer class="foot"><span>Day 1 · done</span><span class="pg">7 / 7</span></footer>
+          </div>
+        </article>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<div class="toast" id="toast">已下载</div>
+<script>
+(() => {
+  const gallery = document.getElementById("gallery");
+  const toast = document.getElementById("toast");
+  const allBtn = document.getElementById("allBtn");
+  function fit(){
+    document.querySelectorAll(".stage").forEach(stage=>{
+      const poster = stage.querySelector(".poster");
+      poster.style.transform = `scale(${stage.clientWidth / 1080})`;
+    });
+  }
+  function ping(t){ toast.textContent=t; toast.classList.add("show"); setTimeout(()=>toast.classList.remove("show"),1500); }
+  async function render(poster){
+    const stage = poster.closest(".stage");
+    const old = { transform:poster.style.transform, position:poster.style.position,
+      width:stage.style.width, height:stage.style.height, maxWidth:stage.style.maxWidth, aspectRatio:stage.style.aspectRatio };
+    poster.style.transform="none"; poster.style.position="relative";
+    stage.style.width="1080px"; stage.style.height="1920px"; stage.style.maxWidth="none"; stage.style.aspectRatio="auto";
+    try{
+      return await html2canvas(poster,{ scale:1, width:1080, height:1920, windowWidth:1080, windowHeight:1920,
+        backgroundColor:"#faf6ee", useCORS:true, logging:false });
+    } finally{
+      poster.style.transform=old.transform; poster.style.position=old.position;
+      stage.style.width=old.width; stage.style.height=old.height; stage.style.maxWidth=old.maxWidth; stage.style.aspectRatio=old.aspectRatio;
+      fit();
+    }
+  }
+  async function download(wrap){
+    const name = wrap.dataset.name; ping("正在生成…");
+    const canvas = await render(wrap.querySelector(".poster"));
+    const a = document.createElement("a"); a.download = `${name}.png`; a.href = canvas.toDataURL("image/png"); a.click();
+    ping("下载完成");
+  }
+  gallery.addEventListener("click", e=>{ const b=e.target.closest("[data-download]"); if(b) download(b.closest(".wrap")).catch(console.error); });
+  allBtn.addEventListener("click", async ()=>{
+    allBtn.disabled=true; const wraps=[...document.querySelectorAll(".wrap")];
+    try{ for(const w of wraps){ await download(w); await new Promise(r=>setTimeout(r,300)); } } finally{ allBtn.disabled=false; }
+  });
+  document.getElementById("fitBtn").addEventListener("click", fit);
+  window.addEventListener("resize", fit);
+  document.fonts?.ready.then(fit);
+  fit();
+})();
+</script>
+</body>
+</html>
